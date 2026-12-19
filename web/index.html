@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d9488" />
+  <title>SpanSend — Cross-Network P2P File &amp; Message Bridge</title>
+  <meta name="description" content="Like LocalSend, across any network. Transfer original-quality files, clipboard screenshots, and end-to-end encrypted messages between Android, Desktop, and iPhone Safari with zero cloud storage." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./landing.css?v=1.0.1" />
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="./">
+        <img src="./icons/icon-192.png" alt="SpanSend" />
+        <span>SpanSend</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#how-it-works">How It Works</a>
+        <a href="#features">Features</a>
+        <a href="#downloads">Downloads</a>
+        <a href="#self-host">Self-Host</a>
+        <a href="#pricing">Pro Relay</a>
+        <a data-link="github" href="#" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+      <div class="nav-cta">
+        <a class="btn btn-primary btn-sm" href="./app.html">Open Web Bridge →</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="pill">
+            <span class="dot"></span>
+            <span>Open Source · Apache 2.0 · Web <span data-site-web-ver>v1.0.1</span></span>
+          </div>
+          <h1>Like LocalSend, <span class="hero-accent">across any network.</span></h1>
+          <p class="lead">
+            SpanSend is a zero-cloud P2P file &amp; message bridge that works straight in any browser — including Desktop Chrome, Edge, and iPhone Safari — paired with a lightweight 29 MB Android app.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="./app.html">⚡ Open Web Bridge (No Install)</a>
+            <a class="btn btn-soft" data-link="apk" href="#" target="_blank" rel="noopener noreferrer">📱 Download Android APK (<span data-site-apk-size>28.97 MB</span>)</a>
+            <a class="btn btn-outline" data-link="github" href="#" target="_blank" rel="noopener noreferrer">GitHub Source</a>
+          </div>
+          <div class="hero-meta">
+            <span>🔒 X25519 + AES-256-GCM E2EE</span>
+            <span>🚫 No phone number or account</span>
+            <span>🌐 LAN direct + 6s relay fallback</span>
+          </div>
+        </div>
+
+        <aside class="arch-card" aria-label="How SpanSend connects devices">
+          <div class="arch-head">
+            <span>ZERO-CLOUD TRANSPORT FLOW</span>
+            <span class="arch-badge">E2EE Verified</span>
+          </div>
+          <div class="arch-row">
+            <div class="arch-icon">📱</div>
+            <div>
+              <strong>Android App or iPhone Safari</strong>
+              <span>Pure local X25519 identity · QR pairing</span>
+            </div>
+          </div>
+          <div class="arch-arrow">↕ Direct WebRTC P2P on LAN (96 KiB window · SHA-256)</div>
+          <div class="arch-row">
+            <div class="arch-icon">🛡️</div>
+            <div>
+              <strong>6-Second Auto Encrypted Fallback</strong>
+              <span><code>relay.minicastai.com</code> · Sealed ciphertext only</span>
+            </div>
+          </div>
+          <div class="arch-arrow">↕ Zero-RAM disk streaming on Chrome &amp; Edge</div>
+          <div class="arch-row" style="margin-bottom:0">
+            <div class="arch-icon">💻</div>
+            <div>
+              <strong>Any Desktop Browser (PWA)</strong>
+              <span>Drag &amp; drop files · Ctrl+V screenshots · Offline backup</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="section alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Quick Start Guide</div>
+          <h2>Connect your phone and computer in 15 seconds</h2>
+          <p>No sign-up form, no verification SMS, and no cloud inbox storing your files.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <div class="step-num">1</div>
+            <h3>Open on two devices</h3>
+            <p>Launch <a href="./app.html"><strong>Web Bridge</strong></a> on Windows, Mac, Linux, or iPhone Safari — or install the lightweight Android APK on your phone. Pick any short SpanSend ID (1–11 letters/digits).</p>
+          </div>
+          <div class="card">
+            <div class="step-num">2</div>
+            <h3>Pair via QR code or ID</h3>
+            <p>Tap <strong>QR Code</strong> on the browser and scan it with SpanSend Android (<strong>+ → Scan QR</strong>), or copy &amp; paste the <code>LX3:</code> pairing card between any two browsers.</p>
+          </div>
+          <div class="card">
+            <div class="step-num">3</div>
+            <h3>Send text, screenshots &amp; files</h3>
+            <p>Paste screenshots with <code>Ctrl+V</code>, drag multi-GB files, or forward messages across paired devices. Same Wi-Fi runs direct LAN speed; strict 5G/office networks auto-switch to encrypted relay.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Why SpanSend</div>
+          <h2>Built for real-world mixed devices &amp; restricted networks</h2>
+          <p>Combines LAN full-speed file transfer with cross-network resilience and browser-native convenience.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <h3>Cross-Network P2P + Auto Fallback</h3>
+            <p>Uses WebRTC DataChannel with a 96 KiB sliding window and SHA-256 verification on LAN. If symmetric NAT or corporate firewalls block P2P for 6 seconds, traffic automatically fails over to encrypted MQTT relay.</p>
+          </div>
+          <div class="card">
+            <h3>Zero Cloud Database</h3>
+            <p>Every device generates an RFC 7748 X25519 keypair locally. Envelopes are sealed with HKDF-SHA256 + AES-256-GCM before leaving your device — signaling servers never see plaintext messages or files.</p>
+          </div>
+          <div class="card">
+            <h3>iPhone Safari &amp; Desktop PWA</h3>
+            <p>No app install needed on locked-down office PCs or iPhones. Pin a save folder in desktop Chrome/Edge for zero-RAM disk streaming, or add <code>spansend.minicastai.com</code> to your iOS Home Screen.</p>
+          </div>
+          <div class="card">
+            <h3>Original Quality &amp; Forwarding</h3>
+            <p>Files transfer bit-for-bit without compression or 7-day expiry. Forward single items, multi-select batches, or merged chat digests with an optional note — reusing cached files with zero re-upload.</p>
+          </div>
+          <div class="card">
+            <h3>Lightweight 29 MB Android App</h3>
+            <p>Stripped of heavy speech models, ad SDKs, telemetry, and keyword filters. Pure communication and transfer bridge compiled cleanly for <code>arm64-v8a</code>.</p>
+          </div>
+          <div class="card">
+            <h3>Self-Host in 3 Minutes</h3>
+            <p>Run your own private authenticated Mosquitto + coturn stack with Docker Compose. Import a single <code>MC-CFG:</code> token to switch all your devices to your private cluster.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Downloads & Verification -->
+    <section id="downloads" class="section alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Downloads &amp; Verification</div>
+          <h2>Get SpanSend</h2>
+          <p>Official release binaries are published on GitHub Releases with verifiable SHA-256 checksums and signing certificate fingerprints.</p>
+        </div>
+        <div class="grid-2">
+          <div class="card featured">
+            <h3>📱 SpanSend for Android</h3>
+            <p>Release <strong>v<span data-site-apk-ver>1.0.0</span> (Build <span data-site-apk-build>1</span>)</strong> · <code>arm64-v8a</code> · <strong data-site-apk-size>28.97 MB</strong> · Android 7.0+ (API 24)</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+              <a class="btn btn-primary btn-sm" data-link="apk" href="#" target="_blank" rel="noopener noreferrer">Download APK (GitHub Releases)</a>
+              <a class="btn btn-outline btn-sm" data-link="releases" href="#" target="_blank" rel="noopener noreferrer">All Releases</a>
+            </div>
+            <div class="hash-box">
+              <div class="hash-label">
+                <span>APK SHA-256</span>
+                <button class="copy-btn" type="button" data-copy="apkSha256">Copy</button>
+              </div>
+              <code data-site-apk-sha>-</code>
+            </div>
+            <div class="hash-box">
+              <div class="hash-label">
+                <span>Signing Certificate SHA-256 (CN=SpanSend)</span>
+                <button class="copy-btn" type="button" data-copy="certSha256">Copy</button>
+              </div>
+              <code data-site-cert-sha>-</code>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🌐 Web Bridge (Desktop &amp; iPhone Safari)</h3>
+            <p>Current version: <strong>Web <span data-site-web-ver>v1.0.1</span></strong> · Zero installation · Default signaling: <code>wss://relay.minicastai.com/mqtt</code></p>
+            <ul>
+              <li><strong>Windows / macOS / Linux</strong>: Open in Chrome or Edge to install as a standalone desktop PWA and stream multi-GB files directly to disk.</li>
+              <li><strong>iPhone / iPad (iOS Safari)</strong>: Open Web Bridge in Safari, tap <em>Share → Add to Home Screen</em> for full-screen mobile bridge support.</li>
+              <li><strong>Backup Tip</strong>: Identities stay strictly in local browser storage — export your JSON backup anytime under <em>Server / Backup</em>.</li>
+            </ul>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+              <a class="btn btn-primary btn-sm" href="./app.html">Launch Web Bridge →</a>
+              <a class="btn btn-soft btn-sm" data-link="github" href="#" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Self-Host -->
+    <section id="self-host" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Own Your Infrastructure</div>
+          <h2>Self-host a private SpanSend cluster in 3 minutes</h2>
+          <p>Need 100% private signaling and TURN relay on your own VPS or company intranet? The repository ships with a ready-to-run Docker Compose stack (authenticated Mosquitto WSS + coturn TLS + Nginx).</p>
+        </div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <strong>Quick Docker Compose Setup</strong>
+            <button class="copy-btn" type="button" data-copy="dockerCmd">Copy Commands</button>
+          </div>
+          <pre id="dockerCmdBlock" class="code-block"></pre>
+          <p style="margin-top:12px;font-size:13.5px">
+            After starting your stack, open <strong>Server / Backup</strong> in Web Bridge to generate an <code>MC-CFG:</code> token and paste or scan it into SpanSend Android under <strong>Me → Server &amp; Relay</strong>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Open-Core Plans -->
+    <section id="pricing" class="section alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Open-Core Pricing</div>
+          <h2>Free forever on LAN &amp; self-hosted. Upgrade only if you want managed relays.</h2>
+          <p>Direct P2P transfers never touch our servers and are always unlimited. Optional paid plans fund global high-speed relay infrastructure.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <h3>Free / Self-Hosted</h3>
+            <div class="price-tag">$0 <small>/ forever</small></div>
+            <ul>
+              <li>Open-source Android APK &amp; Web/Safari PWA</li>
+              <li>Unlimited full-speed LAN &amp; direct P2P transfers</li>
+              <li>Default signaling at <code>relay.minicastai.com</code></li>
+              <li>Full Docker self-hosting with private auth</li>
+            </ul>
+            <div style="margin-top:16px">
+              <a class="btn btn-outline btn-sm" href="./app.html" style="width:100%">Start Free</a>
+            </div>
+          </div>
+
+          <div class="card featured">
+            <h3>Pro Relay (Personal)</h3>
+            <div class="price-tag">$4.99 <small>/ mo · or $39 / yr</small></div>
+            <ul>
+              <li>Managed TLS TURN + dedicated relay nodes</li>
+              <li>High-speed transfers behind strict 5G &amp; corporate NAT</li>
+              <li>One <code>MC-CFG:</code> token activates Android, Desktop &amp; Safari</li>
+              <li>Cancel anytime · Global VAT handled via Creem / Paddle</li>
+            </ul>
+            <div style="margin-top:16px">
+              <a class="btn btn-primary btn-sm" href="./app.html#pro" style="width:100%">View Pro Relay Plans →</a>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Team Self-Hosted License</h3>
+            <div class="price-tag">$299 <small>/ year</small></div>
+            <ul>
+              <li>Private cluster deployment &amp; custom domain branding</li>
+              <li>Centralized seat control &amp; instant offboarding</li>
+              <li>Zero cloud message database for GDPR / privacy teams</li>
+              <li>Priority email support for studios &amp; engineering teams</li>
+            </ul>
+            <div style="margin-top:16px">
+              <a class="btn btn-soft btn-sm" data-link="email" href="#" style="width:100%">Contact Sales</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>SpanSend</strong> · Apache License 2.0 · Web <span data-site-web-ver>v1.0.1</span> · Contact: <a data-link="email" data-site-email href="#">-</a>
+      </div>
+      <div class="footer-links">
+        <a href="./app.html">Web Bridge</a>
+        <a data-link="github" href="#" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a data-link="releases" href="#" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a data-link="issues" href="#" target="_blank" rel="noopener noreferrer">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { SITE_CONFIG } from './js/site-config.js?v=1.0.1';
+
+    document.querySelectorAll('[data-site-web-ver]').forEach((el) => { el.textContent = `v${SITE_CONFIG.webVersion}`; });
+    document.querySelectorAll('[data-site-apk-ver]').forEach((el) => { el.textContent = SITE_CONFIG.apkVersion; });
+    document.querySelectorAll('[data-site-apk-build]').forEach((el) => { el.textContent = String(SITE_CONFIG.apkBuild); });
+    document.querySelectorAll('[data-site-apk-size]').forEach((el) => { el.textContent = SITE_CONFIG.apkSize; });
+    document.querySelectorAll('[data-site-apk-sha]').forEach((el) => { el.textContent = SITE_CONFIG.apkSha256; });
+    document.querySelectorAll('[data-site-cert-sha]').forEach((el) => { el.textContent = SITE_CONFIG.certSha256; });
+    document.querySelectorAll('[data-site-email]').forEach((el) => { el.textContent = SITE_CONFIG.salesEmail; });
+
+    document.querySelectorAll('[data-link="github"]').forEach((a) => { a.href = SITE_CONFIG.githubUrl; });
+    document.querySelectorAll('[data-link="releases"]').forEach((a) => { a.href = SITE_CONFIG.releasesUrl; });
+    document.querySelectorAll('[data-link="apk"]').forEach((a) => { a.href = SITE_CONFIG.releasesUrl; });
+    document.querySelectorAll('[data-link="issues"]').forEach((a) => { a.href = SITE_CONFIG.issuesUrl; });
+    document.querySelectorAll('[data-link="email"]').forEach((a) => {
+      a.href = `mailto:${SITE_CONFIG.salesEmail}?subject=SpanSend%20Inquiry`;
+    });
+
+    const dockerCmd = [
+      `git clone ${SITE_CONFIG.githubUrl}.git`,
+      'cd spansend/docker',
+      'cp .env.example .env',
+      '# Edit .env with your domain, public IP, and credentials; put TLS certs in ./certs/',
+      'docker compose up -d',
+    ].join('\n');
+    const dockerEl = document.getElementById('dockerCmdBlock');
+    if (dockerEl) dockerEl.textContent = dockerCmd;
+
+    document.querySelectorAll('[data-copy]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const key = btn.dataset.copy;
+        const val = key === 'dockerCmd' ? dockerCmd : SITE_CONFIG[key];
+        if (!val) return;
+        try {
+          await navigator.clipboard.writeText(val);
+          const old = btn.textContent;
+          btn.textContent = 'Copied ✓';
+          setTimeout(() => { btn.textContent = old; }, 1800);
+        } catch {}
+      });
+    });
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+    }
+  </script>
+</body>
+</html>

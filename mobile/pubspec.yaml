@@ -1,0 +1,19 @@
+name: spansend
+description: SpanSend — Zero-Cloud Cross-Network P2P File & Message Bridge
+publish_to: 'none'
+version: 1.0.0+1
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  crypto: ^3.0.7
+  cryptography: 2.9.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+flutter:
+  uses-material-design: true

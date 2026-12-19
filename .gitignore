@@ -1,0 +1,31 @@
+# Secrets & signing keys (NEVER commit)
+*.jks
+*.keystore
+*.pem
+*.key
+*.crt
+*.p12
+*.dpapi
+key.properties
+local.properties
+.env
+docker/certs/
+docker/mosquitto/passwd
+
+# Flutter / Gradle build artifacts
+mobile/build/
+mobile/.dart_tool/
+mobile/.flutter-plugins*
+mobile/android/.gradle/
+mobile/android/captures/
+*.apk
+*.aab
+*.symbols
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+$null
+.idea/
+.vscode/
+*.log

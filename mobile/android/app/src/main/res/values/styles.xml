@@ -1,0 +1,12 @@
+<resources>
+    <color name="lotus_paper">#F8FAFC</color>
+    <style name="LotusPaper" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@color/lotus_paper</item>
+    </style>
+    <style name="LaunchTheme" parent="LotusPaper"/>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/lotus_paper</item>
+    </style>
+</resources>

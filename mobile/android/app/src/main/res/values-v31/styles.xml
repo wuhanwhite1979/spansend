@@ -1,0 +1,6 @@
+<resources>
+    <style name="LaunchTheme" parent="LotusPaper">
+        <item name="android:windowSplashScreenBackground">@color/lotus_paper</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_bloom</item>
+    </style>
+</resources>

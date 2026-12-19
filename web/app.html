@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SpanSend" />
+  <title>SpanSend Bridge v1.0.1</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.1" />
+</head>
+<body>
+  <!-- First-time Setup -->
+  <div id="setupScreen" class="setup-screen hidden">
+    <div class="setup-card">
+      <div class="brand-row">
+        <img src="./icons/icon-192.png" alt="SpanSend" />
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <h1 class="brand-title">SpanSend Bridge</h1>
+            <span class="ver-badge" data-web-version>v1.0.1</span>
+          </div>
+          <p class="brand-sub">Zero-cloud P2P file &amp; message bridge — Android, Desktop &amp; iPhone Safari</p>
+        </div>
+      </div>
+      <div id="setupMqttPill" class="status-pill" style="margin-bottom:16px">
+        <span class="dot"></span><span>Connecting to signaling…</span>
+      </div>
+      <div class="field">
+        <label for="regAccount">Choose a SpanSend ID</label>
+        <input id="regAccount" maxlength="11" placeholder="e.g. MacBook01 or iPhone15 (1–11 alphanumeric)" autocomplete="off" />
+        <div class="hint">Fixed after registration. Pair any phone or browser via QR code or this ID.</div>
+      </div>
+      <div class="field">
+        <label for="regNick">Display Name</label>
+        <input id="regNick" maxlength="18" placeholder="e.g. Office Laptop / My iPhone" />
+      </div>
+      <button id="btnRegister" class="btn btn-primary btn-block">Create Device Identity</button>
+      <div style="display:flex;justify-content:space-between;margin-top:14px;gap:8px;flex-wrap:wrap">
+        <button id="btnSetupImport" class="btn btn-ghost btn-sm" style="flex:1">Restore Backup</button>
+        <button id="btnSetupSettings" class="btn btn-ghost btn-sm" style="flex:1">Server / TURN</button>
+        <button id="btnSetupPro" class="btn btn-soft btn-sm" style="flex:1">Pro Relay</button>
+      </div>
+      <div style="text-align:center;margin-top:12px;font-size:12.5px;color:var(--muted)">
+        <a href="./" style="color:var(--jade);text-decoration:none;font-weight:600">← Home, Guide &amp; Android APK</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="my-header">
+        <div class="my-top">
+          <img src="./icons/icon-192.png" alt="SpanSend" />
+          <div class="my-info">
+            <div id="myNick" class="my-name">-</div>
+            <div id="myAccount" class="my-account">-</div>
+          </div>
+          <button id="btnMyQr" class="btn btn-soft btn-sm" title="Show pairing QR code">QR Code</button>
+        </div>
+        <div id="mqttPill" class="status-pill">
+          <span class="dot"></span><span>Connecting…</span>
+        </div>
+        <div class="sidebar-actions">
+          <button id="btnAddFriend" class="btn btn-primary btn-sm">+ Pair Device</button>
+          <button id="btnSettings" class="btn btn-ghost btn-sm">Server / Backup</button>
+        </div>
+      </div>
+
+      <div class="sidebar-scroll">
+        <div id="requestsSection" class="hidden">
+          <div class="section-label"><span>Pairing Requests</span><span id="reqCount" class="badge">0</span></div>
+          <div id="requestsList"></div>
+        </div>
+        <div class="section-label"><span>Paired Devices &amp; Contacts</span><span id="friendCount">0</span></div>
+        <div id="contactsList"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-btns">
+          <button id="btnProRelay" class="btn btn-pro btn-sm" style="flex:1">⚡ Pro Relay</button>
+          <button id="btnInstallPwa" class="btn btn-soft btn-sm hidden" style="flex:1">Install App</button>
+          <button id="btnPickDirFooter" class="btn btn-ghost btn-sm desktop-only" style="flex:1">Save Folder</button>
+        </div>
+        <div class="sidebar-version">
+          <a href="./" style="color:var(--muted);text-decoration:none;font-weight:600">← Guide &amp; APK</a>
+          <span class="ver-badge" data-web-version>v1.0.1</span>
+        </div>
+      </div>
+    </aside>
+
+    <main id="chatPane" class="chat-pane">
+      <div id="dropOverlay" class="drop-overlay hidden">
+        <div>Drop files here to send directly to peer</div>
+      </div>
+
+      <div id="emptyChat" class="empty-state">
+        <img src="./icons/icon-192.png" width="76" height="76" style="border-radius:18px" alt="" />
+        <h3>Cross-Network P2P File &amp; Message Bridge</h3>
+        <p>Scan your QR code from SpanSend Android or another browser (including iPhone Safari). Send original-quality files, clipboard screenshots, and encrypted messages — LAN direct or 443 relay fallback.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+          <button id="btnEmptyQr" class="btn btn-primary">Show Pairing QR Code</button>
+          <button id="btnEmptyAdd" class="btn btn-soft">Pair by ID / Card</button>
+          <button id="btnEmptyPro" class="btn btn-ghost">⚡ Pro Relay Plans</button>
+        </div>
+      </div>
+
+      <div id="activeChatWrap" class="hidden" style="display:flex;flex-direction:column;height:100%;min-height:0">
+        <header class="chat-header">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
+            <button id="btnMobileBack" class="btn btn-ghost btn-sm mobile-only" aria-label="Back to devices">←</button>
+            <div style="min-width:0">
+              <div id="peerTitle" class="chat-peer-title">-</div>
+              <div id="peerStatus" class="chat-peer-status"><span class="dot"></span><span>Waiting to connect…</span></div>
+            </div>
+          </div>
+          <div class="chat-header-tools">
+            <button id="btnDiag" class="btn btn-ghost btn-sm">Diagnostics</button>
+            <button id="btnReconnect" class="btn btn-ghost btn-sm">Reconnect</button>
+            <button id="btnClearChat" class="btn btn-ghost btn-sm desktop-only">Clear</button>
+            <button id="btnRemoveFriend" class="btn btn-danger btn-sm">Remove</button>
+          </div>
+        </header>
+
+        <div id="dirBanner" class="dir-banner desktop-only">
+          <span id="dirBannerText">Zero-RAM disk streaming: select a default save folder or download via browser</span>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            <button id="btnPickDir" class="btn btn-soft btn-sm">Choose Save Folder</button>
+            <button id="btnClearDir" class="btn btn-ghost btn-sm hidden">Unpin</button>
+          </div>
+        </div>
+
+        <div id="messagesList" class="messages"></div>
+
+        <div id="selectBar" class="select-bar hidden">
+          <span id="selectCount" style="font-weight:600;color:var(--ink)">0 selected</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="btnSelectFwdSingle" class="btn btn-primary btn-sm">Forward One-by-One</button>
+            <button id="btnSelectFwdMerged" class="btn btn-soft btn-sm">Forward Merged</button>
+            <button id="btnSelectCancel" class="btn btn-ghost btn-sm">Cancel</button>
+          </div>
+        </div>
+
+        <footer id="composerBox" class="composer">
+          <div class="composer-tools">
+            <div class="composer-left">
+              <button id="btnSendFile" class="btn btn-soft btn-sm">📎 File</button>
+              <button id="btnSendImage" class="btn btn-ghost btn-sm">🖼️ Photo</button>
+              <span class="desktop-only" style="font-size:12px;color:var(--muted)">Drag &amp; drop files or Ctrl+V paste screenshots</span>
+            </div>
+            <span id="hashStatus" class="hash-status"></span>
+          </div>
+          <div class="composer-row">
+            <textarea id="msgInput" rows="2" placeholder="Message… (Enter to send, Shift+Enter for newline)"></textarea>
+            <button id="btnSendText" class="btn btn-primary" style="height:46px;padding:0 20px">Send</button>
+          </div>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- Hidden file inputs -->
+  <input id="fileInput" type="file" multiple class="hidden" />
+  <input id="imageInput" type="file" accept="image/*" multiple class="hidden" />
+  <input id="backupInput" type="file" accept=".json,application/json" class="hidden" />
+
+  <!-- Modal: My QR -->
+  <div id="modalQr" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Pair Another Device</h3>
+        <button class="btn btn-ghost btn-sm" data-close="modalQr">Close</button>
+      </div>
+      <div class="qr-box">
+        <canvas id="myQrCanvas"></canvas>
+        <div id="qrAccountLabel" style="margin-top:10px;font-weight:700;color:var(--jade)"></div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:4px;text-align:center">Scan with SpanSend Android (+ → Scan QR) or copy the LX3 card below for iPhone Safari / Desktop.</div>
+        <div id="qrRawText" class="code-mono"></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button id="btnCopyQrText" class="btn btn-primary" style="flex:1">Copy LX3 Card</button>
+        <button id="btnDownloadQr" class="btn btn-ghost" style="flex:1">Save QR PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Device / Contact -->
+  <div id="modalAdd" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Pair Device / Add Contact</h3>
+        <button class="btn btn-ghost btn-sm" data-close="modalAdd">Close</button>
+      </div>
+      <div class="field">
+        <label for="addNumberInput">Option 1: Enter SpanSend ID (peer must be online)</label>
+        <input id="addNumberInput" maxlength="11" placeholder="e.g. Pixel9 or MacBook01" />
+      </div>
+      <button id="btnDoAddNumber" class="btn btn-primary btn-block" style="margin-bottom:16px">Find &amp; Send Pairing Request</button>
+      <div class="field">
+        <label for="addCardInput">Option 2: Paste LX3 Card (works even when peer is offline)</label>
+        <input id="addCardInput" placeholder="LX3:&lt;ID&gt;:&lt;43-char-public-key&gt;" />
+      </div>
+      <button id="btnDoAddCard" class="btn btn-soft btn-block">Pair via LX3 Card</button>
+    </div>
+  </div>
+
+  <!-- Modal: Server, Relay & Backup Settings -->
+  <div id="modalSettings" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Server, Relay &amp; Backup</h3>
+        <button class="btn btn-ghost btn-sm" data-close="modalSettings">Close</button>
+      </div>
+
+      <div class="field">
+        <label for="cfgToken">Quick Import Pro Relay / Self-Hosted Token (MC-CFG)</label>
+        <div style="display:flex;gap:6px">
+          <input id="cfgToken" placeholder="Paste MC-CFG:... token here" style="flex:1" />
+          <button id="btnImportToken" class="btn btn-soft btn-sm">Apply</button>
+          <button id="btnExportToken" class="btn btn-ghost btn-sm">Copy</button>
+        </div>
+        <div class="hint">One token configures MQTT + TURN identically across Android, Desktop &amp; iPhone Safari.</div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--line);margin:12px 0" />
+
+      <div class="field">
+        <label for="cfgNick">Device Display Name</label>
+        <input id="cfgNick" maxlength="18" />
+      </div>
+      <div class="field">
+        <label for="cfgMqtt">MQTT WebSocket Signaling URL (WSS)</label>
+        <input id="cfgMqtt" placeholder="wss://relay.minicastai.com/mqtt" />
+        <div class="hint">Defaults to wss://relay.minicastai.com/mqtt. Point to your Docker server or Pro Relay WSS URL anytime.</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="field">
+          <label for="cfgMqttUser">MQTT Username (optional)</label>
+          <input id="cfgMqttUser" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="cfgMqttPass">MQTT Password (optional)</label>
+          <input id="cfgMqttPass" type="password" autocomplete="new-password" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="cfgStun">STUN Servers (one per line)</label>
+        <textarea id="cfgStun" rows="2"></textarea>
+      </div>
+      <div class="field">
+        <label for="cfgTurnUrl">Optional TURN / TURNS Relay URLs (one per line)</label>
+        <textarea id="cfgTurnUrl" rows="2" placeholder="turns:&lt;your-host&gt;:443?transport=tcp"></textarea>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="field">
+          <label for="cfgTurnUser">TURN Username</label>
+          <input id="cfgTurnUser" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="cfgTurnPass">TURN Password</label>
+          <input id="cfgTurnPass" type="password" autocomplete="new-password" />
+        </div>
+      </div>
+      <button id="btnSaveSettings" class="btn btn-primary btn-block" style="margin-bottom:14px">Save &amp; Reconnect</button>
+      <hr style="border:none;border-top:1px solid var(--line);margin:14px 0" />
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">Identity &amp; Contacts Backup (stored only in your browser)</div>
+      <div style="display:flex;gap:8px">
+        <button id="btnExportBackup" class="btn btn-soft" style="flex:1">Export JSON</button>
+        <button id="btnImportBackup" class="btn btn-ghost" style="flex:1">Import JSON</button>
+      </div>
+      <div class="settings-version">Version: <strong data-web-version-full>SpanSend Global Web v1.0.1 (Build 2)</strong></div>
+    </div>
+  </div>
+
+  <!-- Modal: Pro Relay Subscription (Creem + Paddle) -->
+  <div id="modalPro" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>⚡ SpanSend Pro Relay</h3>
+        <button class="btn btn-ghost btn-sm" data-close="modalPro">Close</button>
+      </div>
+      <p style="margin:0 0 10px;font-size:13px;color:var(--muted);line-height:1.55">
+        SpanSend is open-source and free forever on LAN or your own Docker server. Subscribe for managed global 443 TLS relay nodes that punch through strict corporate &amp; 5G firewalls at full speed.
+      </p>
+
+      <div class="billing-switch" role="tablist">
+        <button id="btnCycleYearly" class="active" type="button">Annual (Save 35%)</button>
+        <button id="btnCycleMonthly" type="button">Monthly</button>
+      </div>
+
+      <div class="plan-grid">
+        <div class="plan-card">
+          <div class="plan-head">
+            <span class="plan-title">Free / Self-Hosted</span>
+            <span class="plan-price">$0</span>
+          </div>
+          <ul class="plan-list">
+            <li>Unlimited full-speed LAN &amp; direct P2P file transfers</li>
+            <li>Public MQTT encrypted fallback for messages &amp; small files</li>
+            <li>Self-host your own Mosquitto + coturn stack via Docker</li>
+          </ul>
+        </div>
+
+        <div class="plan-card featured">
+          <div class="plan-head">
+            <span class="plan-title">Pro Relay (Personal)</span>
+            <span id="proPriceLabel" class="plan-price">$39 / year</span>
+          </div>
+          <ul class="plan-list">
+            <li>Managed global 443 TLS TURN + dedicated MQTT nodes (US / EU / SG)</li>
+            <li>High-speed cross-network original file transfers (up to 300 GB/mo relay)</li>
+            <li>Instant <code>MC-CFG:</code> token works on Android, Desktop &amp; iPhone Safari</li>
+          </ul>
+          <div class="plan-actions">
+            <button id="btnCheckoutCreem" class="btn btn-primary btn-sm" style="flex:1">Pay with Creem</button>
+            <button id="btnCheckoutPaddle" class="btn btn-soft btn-sm" style="flex:1">Pay with Paddle (Card/PayPal)</button>
+          </div>
+        </div>
+
+        <div class="plan-card">
+          <div class="plan-head">
+            <span class="plan-title">Team Self-Hosted License</span>
+            <span class="plan-price">$299 / year</span>
+          </div>
+          <ul class="plan-list">
+            <li>Private cluster deployment + custom white-label domain &amp; branding</li>
+            <li>Seat management &amp; instant member offboarding control</li>
+            <li>Priority email support for studios, law firms &amp; engineering teams</li>
+          </ul>
+          <div class="plan-actions">
+            <button id="btnCheckoutTeamCreem" class="btn btn-ghost btn-sm" style="flex:1">Team via Creem</button>
+            <button id="btnCheckoutTeamPaddle" class="btn btn-ghost btn-sm" style="flex:1">Team via Paddle</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button id="btnProHaveToken" class="btn btn-soft btn-sm" style="flex:1">Already have an MC-CFG token? Activate</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);margin-top:8px;text-align:center">
+        Payments processed by Creem / Paddle (Merchant of Record, VAT/sales tax included). Cancel anytime.
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Connection Diagnostics -->
+  <div id="modalDiag" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Connection Diagnostics</h3>
+        <button class="btn btn-ghost btn-sm" data-close="modalDiag">Close</button>
+      </div>
+      <pre id="diagText" class="code-mono" style="white-space:pre-wrap;line-height:1.65;margin-top:0"></pre>
+      <div id="diagTip" style="font-size:12.5px;color:var(--muted);line-height:1.6;margin:12px 0"></div>
+      <div style="display:flex;gap:8px">
+        <button id="btnDiagReconnect" class="btn btn-primary" style="flex:1">Force Reconnect</button>
+        <button id="btnDiagOpenTurn" class="btn btn-soft" style="flex:1">Server / TURN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Forward Messages -->
+  <div id="modalForward" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="fwdTitle">Forward Messages</h3>
+        <button class="btn btn-ghost btn-sm" data-close="modalForward">Cancel</button>
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <input id="fwdSearch" placeholder="Search paired devices or contacts…" autocomplete="off" />
+      </div>
+      <div id="fwdTargets" class="fwd-targets"></div>
+      <div id="fwdPreview" class="fwd-preview"></div>
+      <div class="field" style="margin-top:10px;margin-bottom:14px">
+        <input id="fwdComment" maxlength="200" placeholder="Add a note (optional)…" />
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" style="flex:1" data-close="modalForward">Cancel</button>
+        <button id="btnConfirmForward" class="btn btn-primary" style="flex:1.4" disabled>Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./js/app.js?v=1.0.1"></script>
+</body>
+</html>
