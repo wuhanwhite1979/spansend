@@ -650,7 +650,7 @@ class _HubState extends State<Hub> with WidgetsBindingObserver {
           gap(15),
           Text('SpanSend', style: bold(24)),
           gap(6),
-          Text('Open-Source Global v1.0.0', style: type(14, color: muted)),
+          Text('Open-Source Global v1.0.1 (Build 2)', style: type(14, color: muted)),
           gap(8),
           Text(
             'Zero-cloud cross-network P2P file & message bridge.',

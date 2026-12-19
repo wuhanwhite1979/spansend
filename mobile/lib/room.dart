@@ -415,7 +415,7 @@ class _RoomState extends State<Room> {
               onTap: () => showLicensePage(
                 context: context,
                 applicationName: 'SpanSend',
-                applicationVersion: '1.0.18',
+                applicationVersion: '1.0.1',
                 applicationIcon: mark(48),
               ),
               leading: const Icon(Icons.info_outline_rounded, color: jade),
@@ -429,7 +429,7 @@ class _RoomState extends State<Room> {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Text(
-          'SpanSend 1.0.18  ·  局域网体验版\n消息由房主设备中转，本机记录未单独加密。请在可信的网络中使用。',
+          'SpanSend 1.0.1 · LAN Room\nMessages are relayed by the host device over local Wi-Fi.',
           style: type(13, color: muted).copyWith(height: 1.7),
         ),
       ),

@@ -7,7 +7,7 @@
 
 - **Official Website & Quick Guide**: [https://spansend.minicastai.com](https://spansend.minicastai.com)
 - **Live Web Bridge (PWA)**: [https://spansend.minicastai.com/app](https://spansend.minicastai.com/app) (Desktop Chrome/Edge & iPhone Safari, zero install · Web `v1.0.1`)
-- **Android APK Download**: [GitHub Releases (`v1.0.0`, `arm64-v8a`, `28.97 MB`)](https://github.com/wuhanwhite1979/spansend/releases/latest)
+- **Android APK Download**: [GitHub Releases (`v1.0.1`, `arm64-v8a` 28.97 MB / `armeabi-v7a` 21.50 MB / Universal 82.62 MB)](https://github.com/wuhanwhite1979/spansend/releases/latest)
 - **Default Signaling Relay**: `wss://relay.minicastai.com/mqtt` (Web) / `relay.minicastai.com:8883` (Android MQTTS), configurable anytime under **Server & Relay** for self-hosted Docker or Pro Relay nodes.
 - **Contact / Team Inquiries**: [wuhanwhite1979@gmail.com](mailto:wuhanwhite1979@gmail.com)
 
@@ -23,12 +23,14 @@
 
 ---
 
-## Release Verification (`v1.0.0`)
+## Release Verification (`v1.0.1` · Build 2)
 
-| Field | Value |
+| Artifact / Field | Details / SHA-256 |
 | :--- | :--- |
-| **Android Package** | `app.spansend.bridge` (`v1.0.0` · Build `1` · `arm64-v8a` · `28.97 MB`) |
-| **APK SHA-256** | `7689f5e609f73a4758979770c78ab793e07a9367a1ba87a08c01c0bdd2b78646` |
+| **Android Package** | `app.spansend.bridge` (`v1.0.1` · `versionCode = 2`) |
+| **`SpanSend-1.0.1-build2-arm64-v8a-release.apk`** (28.97 MB · recommended) | `6d0944a47444a7c418d1e6587aee25b78e9b4c66c1989383e2135f3d07c8050b` |
+| **`SpanSend-1.0.1-build2-armeabi-v7a-release.apk`** (21.50 MB · 32-bit) | `6317d024a0f1b350072cda6c86c4b39e6eff3097f78463ac4c007249d4f9f8b1` |
+| **`SpanSend-1.0.1-build2-release.apk`** (82.62 MB · Universal `arm64-v8a`/`armeabi-v7a`/`x86_64`) | `147d9586558c274fca1a144c1bc08838d9400d471c5b25fb81add867f2b2427c` |
 | **Signing Certificate SHA-256 (`CN=SpanSend`)** | `481668ef8aa6ae1612bb277f3d3f6b6ad9cdfbaf4ae5a471b83ec6c8fa2e4cbe` |
 | **Web Bridge Version** | `v1.0.1` (`Build 2`, `spansend-web-v3`) |
 

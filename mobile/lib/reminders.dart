@@ -27,7 +27,7 @@ class ReminderPage extends StatelessWidget {
         title: const Text('Diagnostics'),
         content: SingleChildScrollView(
           child: SelectableText(
-            'SpanSend Global 1.0.0 · Build 1\n'
+            'SpanSend Global 1.0.1 · Build 2\n'
             'Signaling: ${m.net.online ? "Online" : "Offline"} (${m.hasCustomBroker ? m.mqttUrl : "relay.minicastai.com"})\n'
             'Peers Responding: ${m.net.responding}  Negotiating: ${m.net.sessions.length - m.net.live.length}\n'
             'Direct P2P: ${m.net.live.length}  Encrypted Relay: ${m.net.relayed.length}  Queued: $count\n'
