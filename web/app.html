@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="SpanSend" />
-  <title>SpanSend Bridge v1.0.1</title>
+  <title>SpanSend Bridge v1.0.2</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./styles.css?v=1.0.1" />
+  <link rel="stylesheet" href="./styles.css?v=1.0.2" />
 </head>
 <body>
   <!-- First-time Setup -->
@@ -22,7 +22,7 @@
         <div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
             <h1 class="brand-title">SpanSend Bridge</h1>
-            <span class="ver-badge" data-web-version>v1.0.1</span>
+            <span class="ver-badge" data-web-version>v1.0.2</span>
           </div>
           <p class="brand-sub">Zero-cloud P2P file &amp; message bridge — Android, Desktop &amp; iPhone Safari</p>
         </div>
@@ -89,7 +89,7 @@
         </div>
         <div class="sidebar-version">
           <a href="./" style="color:var(--muted);text-decoration:none;font-weight:600">← Guide &amp; APK</a>
-          <span class="ver-badge" data-web-version>v1.0.1</span>
+          <span class="ver-badge" data-web-version>v1.0.2</span>
         </div>
       </div>
     </aside>
@@ -224,7 +224,7 @@
           <button id="btnImportToken" class="btn btn-soft btn-sm">Apply</button>
           <button id="btnExportToken" class="btn btn-ghost btn-sm">Copy</button>
         </div>
-        <div class="hint">One token configures MQTT + TURN identically across Android, Desktop &amp; iPhone Safari.</div>
+        <div class="hint">Paste an MC-CFG: token and click Apply to save &amp; reconnect immediately across MQTT + TURN.</div>
       </div>
 
       <hr style="border:none;border-top:1px solid var(--line);margin:12px 0" />
@@ -254,7 +254,7 @@
       </div>
       <div class="field">
         <label for="cfgTurnUrl">Optional TURN / TURNS Relay URLs (one per line)</label>
-        <textarea id="cfgTurnUrl" rows="2" placeholder="turns:&lt;your-host&gt;:443?transport=tcp"></textarea>
+        <textarea id="cfgTurnUrl" rows="2" placeholder="turns:relay.minicastai.com:5349?transport=tcp"></textarea>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <div class="field">
@@ -266,6 +266,10 @@
           <input id="cfgTurnPass" type="password" autocomplete="new-password" />
         </div>
       </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);cursor:pointer;margin:2px 0 12px;user-select:none">
+        <input id="cfgForceTurn" type="checkbox" style="width:16px;height:16px;accent-color:var(--jade)" />
+        <span>Force TURN Relay only (testing mode — verifies TURN throughput)</span>
+      </label>
       <button id="btnSaveSettings" class="btn btn-primary btn-block" style="margin-bottom:14px">Save &amp; Reconnect</button>
       <hr style="border:none;border-top:1px solid var(--line);margin:14px 0" />
       <div style="font-size:13px;font-weight:700;margin-bottom:8px">Identity &amp; Contacts Backup (stored only in your browser)</div>
@@ -273,7 +277,7 @@
         <button id="btnExportBackup" class="btn btn-soft" style="flex:1">Export JSON</button>
         <button id="btnImportBackup" class="btn btn-ghost" style="flex:1">Import JSON</button>
       </div>
-      <div class="settings-version">Version: <strong data-web-version-full>SpanSend Global Web v1.0.1 (Build 2)</strong></div>
+      <div class="settings-version">Version: <strong data-web-version-full>SpanSend Global Web v1.0.2 (Build 3)</strong></div>
     </div>
   </div>
 
@@ -285,11 +289,11 @@
         <button class="btn btn-ghost btn-sm" data-close="modalPro">Close</button>
       </div>
       <p style="margin:0 0 10px;font-size:13px;color:var(--muted);line-height:1.55">
-        SpanSend is open-source and free forever on LAN or your own Docker server. Subscribe for managed global 443 TLS relay nodes that punch through strict corporate &amp; 5G firewalls at full speed.
+        SpanSend is open-source and free forever on LAN or your own Docker server. Try managed TLS TURN free for 10 minutes — or lock Founding Member Early Bird pricing (first 200 users).
       </p>
 
       <div class="billing-switch" role="tablist">
-        <button id="btnCycleYearly" class="active" type="button">Annual (Save 35%)</button>
+        <button id="btnCycleYearly" class="active" type="button">Annual (Early Bird · Save 47%)</button>
         <button id="btnCycleMonthly" type="button">Monthly</button>
       </div>
 
@@ -301,21 +305,22 @@
           </div>
           <ul class="plan-list">
             <li>Unlimited full-speed LAN &amp; direct P2P file transfers</li>
-            <li>Public MQTT encrypted fallback for messages &amp; small files</li>
-            <li>Self-host your own Mosquitto + coturn stack via Docker</li>
+            <li>Daily 10-minute free Pro TURN trial (no card required)</li>
+            <li>Public MQTT encrypted fallback + full Docker self-hosting</li>
           </ul>
         </div>
 
         <div class="plan-card featured">
           <div class="plan-head">
-            <span class="plan-title">Pro Relay (Personal)</span>
-            <span id="proPriceLabel" class="plan-price">$39 / year</span>
+            <span class="plan-title">Pro Relay (Early Bird)</span>
+            <span id="proPriceLabel" class="plan-price">$19 / yr ($1.58/mo)</span>
           </div>
           <ul class="plan-list">
-            <li>Managed global 443 TLS TURN + dedicated MQTT nodes (US / EU / SG)</li>
-            <li>High-speed cross-network original file transfers (up to 300 GB/mo relay)</li>
-            <li>Instant <code>MC-CFG:</code> token works on Android, Desktop &amp; iPhone Safari</li>
+            <li>Managed TLS TURN + dedicated MQTT relay (Singapore · expanding to US/EU)</li>
+            <li>High-speed cross-network transfers behind strict 5G &amp; corporate NAT</li>
+            <li>Founding Member rate locked forever · instant <code>MC-CFG:</code> for Android &amp; Safari</li>
           </ul>
+          <button id="btnProStartTrial" class="btn btn-pro btn-sm btn-block" style="margin-bottom:8px">⚡ Try Pro TURN Free (10 min · No Card)</button>
           <div class="plan-actions">
             <button id="btnCheckoutCreem" class="btn btn-primary btn-sm" style="flex:1">Pay with Creem</button>
             <button id="btnCheckoutPaddle" class="btn btn-soft btn-sm" style="flex:1">Pay with Paddle (Card/PayPal)</button>
@@ -325,10 +330,10 @@
         <div class="plan-card">
           <div class="plan-head">
             <span class="plan-title">Team Self-Hosted License</span>
-            <span class="plan-price">$299 / year</span>
+            <span class="plan-price">$99 / year <s style="font-size:11.5px;color:var(--muted);font-weight:500">$299</s></span>
           </div>
           <ul class="plan-list">
-            <li>Private cluster deployment + custom white-label domain &amp; branding</li>
+            <li>Early Bird team license — private cluster + custom branding</li>
             <li>Seat management &amp; instant member offboarding control</li>
             <li>Priority email support for studios, law firms &amp; engineering teams</li>
           </ul>
@@ -357,8 +362,10 @@
       </div>
       <pre id="diagText" class="code-mono" style="white-space:pre-wrap;line-height:1.65;margin-top:0"></pre>
       <div id="diagTip" style="font-size:12.5px;color:var(--muted);line-height:1.6;margin:12px 0"></div>
-      <div style="display:flex;gap:8px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="btnDiagTrial" class="btn btn-pro" style="flex:1">⚡ Try Pro TURN (10m)</button>
         <button id="btnDiagReconnect" class="btn btn-primary" style="flex:1">Force Reconnect</button>
+        <button id="btnDiagForceTurn" class="btn btn-ghost" style="flex:1">Force TURN: OFF</button>
         <button id="btnDiagOpenTurn" class="btn btn-soft" style="flex:1">Server / TURN</button>
       </div>
     </div>
@@ -369,7 +376,7 @@
     <div class="modal">
       <div class="modal-head">
         <h3 id="fwdTitle">Forward Messages</h3>
-        <button class="btn btn-ghost btn-sm" data-close="modalForward">Cancel</button>
+        <button class="btn btn-ghost btn-sm" data-close="modalForward">Close</button>
       </div>
       <div class="field" style="margin-bottom:10px">
         <input id="fwdSearch" placeholder="Search paired devices or contacts…" autocomplete="off" />
@@ -388,6 +395,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="./js/app.js?v=1.0.1"></script>
+  <script type="module" src="./js/app.js?v=1.0.2"></script>
 </body>
 </html>

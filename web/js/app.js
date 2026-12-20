@@ -1,12 +1,12 @@
 // SpanSend Global Web - UI Controller, Mobile Safari PWA & Creem/Paddle Pro Relay Integration
-import { BILLING_CONFIG, resolveCheckoutUrl } from './billing.js?v=1.0.1';
-import { SpanSendClient, decodeBridgeConfig, encodeBridgeConfig } from './client.js?v=1.0.1';
-import { renderQrToCanvas } from './qr.js?v=1.0.1';
-import { formatBytes, isAttachment, triggerBrowserDownload } from './transfers.js?v=1.0.1';
+import { BILLING_CONFIG, resolveCheckoutUrl } from './billing.js?v=1.0.2';
+import { SpanSendClient, decodeBridgeConfig, encodeBridgeConfig } from './client.js?v=1.0.2';
+import { renderQrToCanvas } from './qr.js?v=1.0.2';
+import { formatBytes, isAttachment, triggerBrowserDownload } from './transfers.js?v=1.0.2';
 
 const $ = (id) => document.getElementById(id);
-const WEB_VERSION = '1.0.1';
-const WEB_BUILD = 2;
+const WEB_VERSION = '1.0.2';
+const WEB_BUILD = 3;
 const WEB_VERSION_LABEL = `v${WEB_VERSION}`;
 const WEB_VERSION_FULL = `SpanSend Global Web v${WEB_VERSION} (Build ${WEB_BUILD})`;
 
@@ -41,7 +41,75 @@ const client = new SpanSendClient({
   onChange: () => scheduleRender(),
   onToast: (m) => showToast(m),
   onIncomingNotify: (title, body) => sendDesktopNotification(title, body),
+  onTrialExpired: () => openProModal(),
 });
+
+function formatCountdown(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+function syncTrialButtons() {
+  const active = client.trialActive;
+  const rem = active ? formatCountdown(client.trialRemainingSec) : '';
+  const sideBtn = $('btnProRelay');
+  if (sideBtn) {
+    sideBtn.textContent = active ? `⚡ Pro Trial · ${rem}` : '⚡ Pro Relay';
+  }
+  const proBtn = $('btnProStartTrial');
+  if (proBtn && !proBtn.dataset.loading) {
+    if (client.hasPermanentTurn) {
+      proBtn.textContent = '✓ Custom / Pro TURN Already Active';
+      proBtn.disabled = true;
+    } else if (active) {
+      proBtn.textContent = `⚡ Pro TURN Trial Active · ${rem} left (Click to Stop)`;
+      proBtn.disabled = false;
+    } else {
+      proBtn.textContent = '⚡ Try Pro TURN Free (10 min · No Card)';
+      proBtn.disabled = false;
+    }
+  }
+  const diagBtn = $('btnDiagTrial');
+  if (diagBtn && !diagBtn.dataset.loading) {
+    diagBtn.classList.toggle('hidden', client.hasPermanentTurn);
+    diagBtn.textContent = active ? `⚡ Trial · ${rem} (Stop)` : '⚡ Try Pro TURN (10m)';
+  }
+}
+
+async function handleTrialButtonClick(btn) {
+  if (client.trialActive) {
+    client.stopProTrial({ expired: false });
+    syncTrialButtons();
+    if (!$('modalDiag').classList.contains('hidden')) updateDiagModal();
+    return;
+  }
+  if (btn) {
+    btn.dataset.loading = '1';
+    btn.disabled = true;
+    btn.textContent = 'Activating 10-min Pro TURN…';
+  }
+  try {
+    await client.startProTrial();
+    closeModal('modalPro');
+  } catch (err) {
+    showToast(err.message || 'Could not start Pro TURN trial');
+  } finally {
+    if (btn) {
+      delete btn.dataset.loading;
+      btn.disabled = false;
+    }
+    syncTrialButtons();
+    if (!$('modalDiag').classList.contains('hidden')) updateDiagModal();
+  }
+}
+
+setInterval(() => {
+  if (!client.trialActive) return;
+  syncTrialButtons();
+  if (!$('modalDiag').classList.contains('hidden')) updateDiagModal();
+}, 1000);
 
 let renderQueued = false;
 function scheduleRender() {
@@ -101,6 +169,7 @@ function render() {
 
   $('myNick').textContent = client.nick || client.account;
   $('myAccount').textContent = `ID: ${client.account}`;
+  syncTrialButtons();
 
   // Pairing Requests
   const reqEntries = Object.entries(client.requests);
@@ -174,9 +243,9 @@ function render() {
   const diag = client.net.getDiagnostics(peerId);
   $('peerTitle').textContent = peerNum ? `${peerName} (${peerNum})` : peerName;
   $('peerStatus').innerHTML = isLive
-    ? `<span class="dot online"></span><span>Direct P2P · Full-speed local/direct transfer</span>`
+    ? `<span class="dot online"></span><span>${client.trialActive ? `Direct / Pro TURN Trial (${formatCountdown(client.trialRemainingSec)} left)` : 'Direct P2P · Full-speed local/direct transfer'}</span>`
     : isRelayed
-      ? `<span class="dot relay"></span><span>Encrypted MQTT Relay · Firewall fallback active (E2EE)</span>`
+      ? `<span class="dot relay"></span><span>Encrypted MQTT Relay · Firewall fallback active${!client.hasEffectiveTurn ? ' · <a href="#" data-start-trial="1" style="color:var(--jade);font-weight:700;text-decoration:underline">Try 10m Pro TURN Free</a>' : ''}</span>`
       : isNegotiating
         ? `<span class="dot warn"></span><span>Establishing P2P (auto-fallback in 6s · local ${diag.local.total} / peer ${diag.remote.total})</span>`
         : `<span class="dot"></span><span>${escapeHtml(diag.lastEvent || 'Waiting for peer online (sending wakes connection)')}</span>`;
@@ -376,13 +445,17 @@ function showSettingsModal() {
   $('cfgTurnUrl').value = client.config.turnUrl || '';
   $('cfgTurnUser').value = client.config.turnUser || '';
   $('cfgTurnPass').value = client.config.turnPass || '';
+  $('cfgForceTurn').checked = Boolean(client.config.forceTurn && client.hasEffectiveTurn);
   openModal('modalSettings');
 }
 
 function updateProModalCycle() {
   $('btnCycleYearly').classList.toggle('active', billingCycle === 'yearly');
   $('btnCycleMonthly').classList.toggle('active', billingCycle === 'monthly');
-  $('proPriceLabel').textContent = billingCycle === 'yearly' ? '$39 / year ($3.25/mo)' : '$4.99 / month';
+  $('proPriceLabel').innerHTML = billingCycle === 'yearly'
+    ? '$19 / yr ($1.58/mo) <s style="font-size:11.5px;color:var(--muted);font-weight:500">$39</s>'
+    : '$2.99 / mo <s style="font-size:11.5px;color:var(--muted);font-weight:500">$4.99</s>';
+  syncTrialButtons();
 }
 
 function openProModal() {
@@ -396,8 +469,7 @@ function launchCheckout(provider, plan) {
     window.open(url, '_blank', 'noopener,noreferrer');
     return;
   }
-  const providerLabel = provider === 'creem' ? 'Creem' : 'Paddle';
-  showToast(`Configure your live ${providerLabel} checkout URL in web/js/billing.js (${BILLING_CONFIG.salesEmail})`);
+  showToast(`Pro Relay checkout is opening soon — email ${BILLING_CONFIG.salesEmail} for early access.`);
 }
 
 // --- Event Wiring ---
@@ -473,6 +545,13 @@ $('btnSetupSettings').addEventListener('click', showSettingsModal);
 $('btnProRelay').addEventListener('click', openProModal);
 $('btnSetupPro').addEventListener('click', openProModal);
 $('btnEmptyPro').addEventListener('click', openProModal);
+$('btnProStartTrial').addEventListener('click', () => handleTrialButtonClick($('btnProStartTrial')));
+$('peerStatus').addEventListener('click', (e) => {
+  const link = e.target.closest('[data-start-trial]');
+  if (!link) return;
+  e.preventDefault();
+  handleTrialButtonClick(null);
+});
 $('btnCycleYearly').addEventListener('click', () => { billingCycle = 'yearly'; updateProModalCycle(); });
 $('btnCycleMonthly').addEventListener('click', () => { billingCycle = 'monthly'; updateProModalCycle(); });
 $('btnCheckoutCreem').addEventListener('click', () => launchCheckout('creem', billingCycle));
@@ -485,6 +564,32 @@ $('btnProHaveToken').addEventListener('click', () => {
   $('cfgToken').focus();
 });
 
+function saveSettingsFromModal({ toastMsg } = {}) {
+  const mqttUrl = $('cfgMqtt').value.trim() || 'wss://relay.minicastai.com/mqtt';
+  const stunUrls = $('cfgStun').value.split('\n').map((s) => s.trim()).filter(Boolean);
+  const newNick = $('cfgNick').value.trim();
+  const turnUrl = $('cfgTurnUrl').value.trim();
+  const forceTurn = Boolean($('cfgForceTurn').checked && (turnUrl || client.trialActive));
+  if ($('cfgForceTurn').checked && !turnUrl && !client.trialActive) {
+    $('cfgForceTurn').checked = false;
+  }
+  if (client.registered && newNick && newNick !== client.nick) client.rename(newNick);
+  client.updateConfig(
+    {
+      mqttUrl,
+      mqttUser: $('cfgMqttUser').value.trim(),
+      mqttPass: $('cfgMqttPass').value,
+      stunUrls,
+      turnUrl,
+      turnUser: $('cfgTurnUser').value.trim(),
+      turnPass: $('cfgTurnPass').value,
+      forceTurn,
+    },
+    toastMsg ? { toastMsg } : undefined
+  );
+  closeModal('modalSettings');
+}
+
 $('btnImportToken').addEventListener('click', () => {
   try {
     const cfg = decodeBridgeConfig($('cfgToken').value);
@@ -494,7 +599,7 @@ $('btnImportToken').addEventListener('click', () => {
     if (cfg.turn != null) $('cfgTurnUrl').value = cfg.turn;
     if (cfg.turnUser != null) $('cfgTurnUser').value = cfg.turnUser;
     if (cfg.turnPass != null) $('cfgTurnPass').value = cfg.turnPass;
-    showToast('MC-CFG token loaded — click Save & Reconnect to apply');
+    saveSettingsFromModal({ toastMsg: 'MC-CFG token applied — exiting fallback & reconnecting via WebRTC…' });
   } catch (err) {
     showToast(err.message || 'Invalid MC-CFG token');
   }
@@ -518,22 +623,7 @@ $('btnExportToken').addEventListener('click', async () => {
   }
 });
 
-$('btnSaveSettings').addEventListener('click', () => {
-  const mqttUrl = $('cfgMqtt').value.trim() || 'wss://relay.minicastai.com/mqtt';
-  const stunUrls = $('cfgStun').value.split('\n').map((s) => s.trim()).filter(Boolean);
-  const newNick = $('cfgNick').value.trim();
-  if (client.registered && newNick && newNick !== client.nick) client.rename(newNick);
-  client.updateConfig({
-    mqttUrl,
-    mqttUser: $('cfgMqttUser').value.trim(),
-    mqttPass: $('cfgMqttPass').value,
-    stunUrls,
-    turnUrl: $('cfgTurnUrl').value.trim(),
-    turnUser: $('cfgTurnUser').value.trim(),
-    turnPass: $('cfgTurnPass').value,
-  });
-  closeModal('modalSettings');
-});
+$('btnSaveSettings').addEventListener('click', () => saveSettingsFromModal());
 
 $('btnExportBackup').addEventListener('click', () => {
   const blob = new Blob([client.exportBackupJson()], { type: 'application/json' });
@@ -616,12 +706,22 @@ function updateDiagModal() {
     ...(d.local.srflxAddrs.length ? [`Local Public Addr: ${d.local.srflxAddrs.join(', ')}`] : []),
     `Peer Candidates: ${d.remote.total} (srflx=${d.remote.srflx}, host=${d.remote.host}, relay=${d.remote.relay} | IPv4=${d.remote.ipv4}, IPv6=${d.remote.ipv6})`,
     ...(d.remote.srflxAddrs.length ? [`Peer Public Addr: ${d.remote.srflxAddrs.join(', ')}`] : []),
-    `TURN Relay: ${d.hasTurn ? 'Configured' : 'Not configured (using encrypted MQTT fallback)'}`,
+    `TURN Relay: ${client.trialActive ? `Pro Trial Active (${formatCountdown(client.trialRemainingSec)} left · Singapore)` : d.hasTurn ? (d.forceTurn ? 'Configured (Force TURN — relay only)' : 'Configured (Auto P2P + TURN)') : 'Not configured (using encrypted MQTT fallback)'}`,
+    `ICE Policy: ${d.icePolicy}`,
     `Last Event: ${d.lastEvent}`,
   ];
   $('diagText').textContent = lines.join('\n');
+  syncTrialButtons();
+  const ftBtn = $('btnDiagForceTurn');
+  if (ftBtn) {
+    ftBtn.textContent = d.forceTurn ? 'Force TURN: ON' : 'Force TURN: OFF';
+    ftBtn.classList.toggle('btn-pro', d.forceTurn);
+    ftBtn.classList.toggle('btn-ghost', !d.forceTurn);
+  }
   let tip = '';
-  if (d.live) {
+  if (d.live && d.forceTurn) {
+    tip = 'Force TURN mode is ON — all traffic is forced through your TURN relay for throughput verification.';
+  } else if (d.live) {
     tip = 'Direct P2P channel is open — files and messages transfer directly at full speed.';
   } else if (d.relayed) {
     tip = 'Direct P2P was blocked by NAT/firewall, so encrypted MQTT relay is active. For large cross-network files, configure a TURN relay or upgrade to Pro Relay.';
@@ -641,6 +741,18 @@ $('btnDiag').addEventListener('click', () => {
 $('btnDiagReconnect').addEventListener('click', () => {
   client.reconnectPeer(client.activeChat);
   updateDiagModal();
+});
+$('btnDiagTrial').addEventListener('click', () => handleTrialButtonClick($('btnDiagTrial')));
+$('btnDiagForceTurn').addEventListener('click', () => {
+  try {
+    client.setForceTurn(!client.config.forceTurn);
+    updateDiagModal();
+  } catch (err) {
+    showToast(err.message || 'Configure TURN relay first');
+    closeModal('modalDiag');
+    showSettingsModal();
+    $('cfgToken').focus();
+  }
 });
 $('btnDiagOpenTurn').addEventListener('click', () => {
   closeModal('modalDiag');

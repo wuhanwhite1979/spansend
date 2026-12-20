@@ -18,6 +18,14 @@ class _CallNetworkState extends State<CallNetwork> {
       turnPass = TextEditingController(),
       configToken = TextEditingController();
   bool busy = true, turnConfigured = false;
+  Timer? _trialTicker;
+
+  String _fmtCountdown(int sec) {
+    final s = sec < 0 ? 0 : sec;
+    final mm = (s ~/ 60).toString().padLeft(2, '0');
+    final ss = (s % 60).toString().padLeft(2, '0');
+    return '$mm:$ss';
+  }
 
   @override
   void initState() {
@@ -29,6 +37,11 @@ class _CallNetworkState extends State<CallNetwork> {
       mqttPass.text = m.mqttPass;
     }
     load();
+    _trialTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted && widget.social?.isTrialTurnActive == true) {
+        setState(() {});
+      }
+    });
   }
 
   Future<void> load() async {
@@ -46,6 +59,7 @@ class _CallNetworkState extends State<CallNetwork> {
 
   @override
   void dispose() {
+    _trialTicker?.cancel();
     mqttUrl.dispose();
     mqttUser.dispose();
     mqttPass.dispose();
@@ -56,7 +70,7 @@ class _CallNetworkState extends State<CallNetwork> {
     super.dispose();
   }
 
-  void applyToken(String raw) {
+  Future<void> applyToken(String raw) async {
     try {
       final cfg = decodeBridgeConfig(raw);
       setState(() {
@@ -77,7 +91,7 @@ class _CallNetworkState extends State<CallNetwork> {
           turnPass.text = cfg['turnPass'] as String;
         }
       });
-      toast('Config imported — tap Save & Reconnect to apply');
+      await save(fromToken: true);
     } on FormatException catch (e) {
       toast(e.message);
     } catch (_) {
@@ -90,7 +104,7 @@ class _CallNetworkState extends State<CallNetwork> {
       final code = await native.invokeMethod<String>('scan');
       if (code == null || !mounted) return;
       configToken.text = code.trim();
-      applyToken(code);
+      await applyToken(code);
     } catch (_) {
       toast('QR scanner unavailable');
     }
@@ -109,7 +123,7 @@ class _CallNetworkState extends State<CallNetwork> {
     toast('Copied MC-CFG token (paste into SpanSend Web or another phone)');
   }
 
-  Future<void> save({bool resetAll = false}) async {
+  Future<void> save({bool resetAll = false, bool fromToken = false}) async {
     if (busy) return;
     final cleanTurn = resetAll ? '' : turnUrls.text.trim();
     if (cleanTurn.isNotEmpty &&
@@ -121,6 +135,7 @@ class _CallNetworkState extends State<CallNetwork> {
     setState(() => busy = true);
     try {
       final m = widget.social;
+      m?.clearTrialTurnFlag();
       if (m != null) {
         m.updateBrokerConfig(
           url: resetAll ? '' : mqttUrl.text.trim(),
@@ -138,24 +153,56 @@ class _CallNetworkState extends State<CallNetwork> {
       } on MissingPluginException {
         // Non-Android / unit test environment
       }
+      m?.reconnectAfterRelayChange();
       if (!mounted) return;
       Navigator.pop(context);
       toast(
         resetAll
-            ? 'Reset to default public signaling'
-            : 'Server & Relay settings saved',
+            ? 'Reset to default signaling — reconnecting…'
+            : fromToken
+            ? 'MC-CFG token applied — reconnecting via WebRTC…'
+            : 'Server & Relay saved — reconnecting via WebRTC…',
       );
     } on FormatException catch (e) {
       toast(e.message);
     } catch (_) {
-      toast('Check TURN URL format (e.g. turns:<host>:443?transport=tcp)');
+      toast('Check TURN URL format (e.g. turns:relay.minicastai.com:5349?transport=tcp)');
     }
     if (mounted) setState(() => busy = false);
   }
 
+  Future<void> _toggleTrial() async {
+    final m = widget.social;
+    if (m == null || busy) return;
+    if (m.isTrialTurnActive) {
+      setState(() => busy = true);
+      await m.stopProTurnTrial();
+      if (mounted) await load();
+      return;
+    }
+    if (turnConfigured) {
+      toast('You already have a custom or Pro TURN relay configured');
+      return;
+    }
+    setState(() => busy = true);
+    try {
+      await m.startProTurnTrial();
+      if (mounted) await load();
+    } on FormatException catch (e) {
+      toast(e.message);
+      if (mounted) setState(() => busy = false);
+    } catch (_) {
+      toast('Could not start 10-minute Pro TURN trial');
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final hasCustomMqtt = widget.social?.hasCustomBroker == true;
+    final m = widget.social;
+    final hasCustomMqtt = m?.hasCustomBroker == true;
+    final trialActive = m?.isTrialTurnActive == true;
+    final trialRem = trialActive ? _fmtCountdown(m!.trialTurnRemainingSec) : '';
     return Scaffold(
       appBar: AppBar(title: const Text('Server & Relay')),
       body: bounded(
@@ -182,7 +229,9 @@ class _CallNetworkState extends State<CallNetwork> {
                             space(6),
                             Expanded(
                               child: Text(
-                                hasCustomMqtt || turnConfigured
+                                trialActive
+                                    ? 'Pro TURN Trial Active · $trialRem left'
+                                    : hasCustomMqtt || turnConfigured
                                     ? 'Custom Server / Relay Active'
                                     : 'Default Public Signaling Active',
                                 style: bold(15, indigoDark),
@@ -192,8 +241,10 @@ class _CallNetworkState extends State<CallNetwork> {
                         ),
                         gap(6),
                         Text(
-                          'Direct LAN/P2P transfers are always free and unlimited. '
-                          'Configure your own Docker server or paste a Pro Relay token for full-speed 443 TLS traversal on corporate/5G networks.',
+                          trialActive
+                              ? 'Your 10-minute managed TLS TURN trial is running. It automatically reverts to standard mode when time expires.'
+                              : 'Direct LAN/P2P transfers are always free and unlimited. '
+                                'Try managed TLS TURN free for 10 minutes (no card), self-host with Docker, or paste a Pro Relay token.',
                           style: type(12.5, color: muted).copyWith(height: 1.5),
                         ),
                         gap(10),
@@ -201,13 +252,26 @@ class _CallNetworkState extends State<CallNetwork> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
+                            if (m != null && (!turnConfigured || trialActive))
+                              FilledButton.icon(
+                                onPressed: _toggleTrial,
+                                icon: Icon(
+                                  trialActive ? Icons.stop_rounded : Icons.bolt_rounded,
+                                  size: 17,
+                                ),
+                                label: Text(
+                                  trialActive
+                                      ? 'Stop Trial ($trialRem)'
+                                      : 'Try Pro TURN Free (10m)',
+                                ),
+                              ),
                             OutlinedButton.icon(
-                              onPressed: () => showProRelaySheet(context),
+                              onPressed: () => showProRelaySheet(context, social: m),
                               icon: const Icon(
                                 Icons.workspace_premium_rounded,
                                 size: 17,
                               ),
-                              label: const Text('Pro Relay Plans'),
+                              label: const Text('Early Bird Plans'),
                             ),
                             OutlinedButton.icon(
                               onPressed: exportConfigToken,
@@ -254,7 +318,7 @@ class _CallNetworkState extends State<CallNetwork> {
                                 child: FilledButton(
                                   onPressed: () =>
                                       applyToken(configToken.text),
-                                  child: const Text('Import Token'),
+                                  child: const Text('Apply'),
                                 ),
                               ),
                             ],
@@ -374,7 +438,7 @@ class _CallNetworkState extends State<CallNetwork> {
   }
 }
 
-void showProRelaySheet(BuildContext context) {
+void showProRelaySheet(BuildContext context, {Social? social}) {
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
@@ -387,10 +451,10 @@ void showProRelaySheet(BuildContext context) {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('SpanSend Pro Relay', style: bold(20)),
+            Text('SpanSend Pro Relay · Early Bird', style: bold(20)),
             gap(6),
             Text(
-              'Open-source & free on LAN or self-hosted Docker. Upgrade for zero-config global 443 TLS relay nodes.',
+              'Open-source & free on LAN or self-hosted Docker. Try managed TLS TURN free for 10 minutes, or lock Founding Member Early Bird pricing (first 200 users).',
               style: type(13.5, color: muted).copyWith(height: 1.5),
             ),
             gap(16),
@@ -398,30 +462,60 @@ void showProRelaySheet(BuildContext context) {
               title: 'Free / Self-Hosted',
               price: '\$0',
               features:
-                  '• Unlimited full-speed LAN / P2P transfers\n• Public MQTT fallback (small files)\n• Bring your own Docker MQTT + TURN server',
+                  '• Unlimited full-speed LAN / P2P transfers\n• Daily 10-minute free Pro TURN trial (no card)\n• Public MQTT fallback + Docker self-hosting',
             ),
             gap(10),
             _planTile(
-              title: 'Pro Relay (Personal)',
-              price: '\$4.99/mo · \$39/yr',
+              title: 'Pro Relay (Founding Early Bird)',
+              price: '\$19/yr · \$2.99/mo',
               highlight: true,
               features:
-                  '• Dedicated global 443 TLS TURN + MQTT nodes\n• Works behind strict corporate / 5G firewalls\n• Instant MC-CFG activation across Android & Web/Safari',
+                  '• First 200 Founding Members lock this rate forever (reg. \$39/yr · \$4.99/mo)\n• Managed TLS TURN + dedicated MQTT relay (Singapore · expanding to US/EU)\n• Instant MC-CFG activation across Android & Web/Safari',
             ),
             gap(10),
             _planTile(
               title: 'Team Self-Hosted License',
-              price: '\$299/yr',
+              price: '\$99/yr (reg. \$299)',
               features:
-                  '• Private cluster deployment & custom branding\n• Seat control & instant member offboarding\n• Priority email support',
+                  '• Early Bird private cluster & custom branding\n• Seat control & instant member offboarding\n• Priority email support',
             ),
             gap(16),
-            FilledButton(
-              onPressed: () => Navigator.pop(c),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(46),
+            if (social != null) ...[
+              FilledButton.icon(
+                onPressed: () async {
+                  Navigator.pop(c);
+                  if (social.isTrialTurnActive) {
+                    await social.stopProTurnTrial();
+                    return;
+                  }
+                  try {
+                    await social.startProTurnTrial();
+                  } on FormatException catch (e) {
+                    toast(e.message);
+                  } catch (_) {
+                    toast('Could not start 10-minute Pro TURN trial');
+                  }
+                },
+                icon: Icon(
+                  social.isTrialTurnActive ? Icons.stop_rounded : Icons.bolt_rounded,
+                ),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(46),
+                ),
+                label: Text(
+                  social.isTrialTurnActive
+                      ? 'Stop Active Pro TURN Trial'
+                      : 'Try Pro TURN Free (10 min · No Card)',
+                ),
               ),
-              child: const Text('Got it — Subscribe on SpanSend Web or Play'),
+              gap(8),
+            ],
+            OutlinedButton(
+              onPressed: () => Navigator.pop(c),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+              ),
+              child: const Text('Subscribe at spansend.minicastai.com'),
             ),
           ],
         ),

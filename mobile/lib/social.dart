@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'direct.dart';
 import 'content_policy.dart';
 import 'account_store.dart';
@@ -132,6 +133,141 @@ class Social extends ChangeNotifier {
     mqttUser = user.trim();
     mqttPass = pass;
     net.configureBroker(url: mqttUrl, user: mqttUser, pass: mqttPass);
+    change();
+  }
+
+  int? trialTurnUntil;
+  Timer? _trialTurnTimer;
+  Future<Obj> Function()? trialTurnFetcher;
+
+  bool get isTrialTurnActive =>
+      trialTurnUntil != null && trialTurnUntil! > nowMs();
+
+  int get trialTurnRemainingSec {
+    final until = trialTurnUntil;
+    if (until == null) return 0;
+    final rem = ((until - nowMs()) / 1000).ceil();
+    return rem > 0 ? rem : 0;
+  }
+
+  void clearTrialTurnFlag() {
+    _trialTurnTimer?.cancel();
+    _trialTurnTimer = null;
+    if (trialTurnUntil != null) {
+      trialTurnUntil = null;
+      change();
+    }
+  }
+
+  void _armTrialTurnTimer() {
+    _trialTurnTimer?.cancel();
+    _trialTurnTimer = null;
+    final until = trialTurnUntil;
+    if (until == null) return;
+    final ms = until - nowMs();
+    if (ms <= 0) {
+      unawaited(stopProTurnTrial(expired: true));
+      return;
+    }
+    _trialTurnTimer = Timer(Duration(milliseconds: ms + 50), () {
+      _trialTurnTimer = null;
+      if (!dead) unawaited(stopProTurnTrial(expired: true));
+    });
+  }
+
+  Future<Obj> _fetchTrialTurn() async {
+    if (trialTurnFetcher != null) return trialTurnFetcher!();
+    final http = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final uri = Uri.https('relay.minicastai.com', '/api/trial-turn');
+      final req = await http.postUrl(uri).timeout(const Duration(seconds: 10));
+      req.headers.contentType = ContentType.json;
+      req.write('{}');
+      final res = await req.close().timeout(const Duration(seconds: 10));
+      final body = await res.transform(utf8.decoder).join();
+      Obj data = {};
+      try {
+        final decoded = jsonDecode(body);
+        if (decoded is Map) data = Obj.from(decoded);
+      } catch (_) {}
+      if (res.statusCode != 200 || data['ok'] != true) {
+        final msg = data['message'] is String && (data['message'] as String).isNotEmpty
+            ? data['message'] as String
+            : 'Free Pro TURN trial is currently unavailable (HTTP ${res.statusCode})';
+        throw FormatException(msg);
+      }
+      return data;
+    } on FormatException {
+      rethrow;
+    } catch (_) {
+      throw const FormatException('Could not reach relay.minicastai.com — check internet connection');
+    } finally {
+      http.close(force: true);
+    }
+  }
+
+  Future<void> startProTurnTrial() async {
+    if (isTrialTurnActive) return;
+    final data = await _fetchTrialTurn();
+    final turn = (data['turn'] as String? ?? '').trim();
+    final user = (data['turnUser'] as String? ?? '').trim();
+    final pass = data['turnPass'] as String? ?? '';
+    if (turn.isEmpty || user.isEmpty || pass.isEmpty) {
+      throw const FormatException('Invalid trial TURN response from server');
+    }
+    try {
+      final ok = await rtc.invokeMethod<bool>('relaySave', {
+        'urls': turn,
+        'user': user,
+        'password': pass,
+      });
+      if (ok == false) throw const FormatException('Failed to activate trial TURN');
+    } on MissingPluginException {
+      // Non-Android / unit test environment
+    }
+    final ttlSec = (data['ttlSec'] is num ? (data['ttlSec'] as num).toInt() : 600).clamp(30, 3600);
+    final expiresRaw = data['expiresAt'] is num ? (data['expiresAt'] as num).toInt() : null;
+    trialTurnUntil = (expiresRaw != null && expiresRaw > nowMs())
+        ? expiresRaw
+        : nowMs() + ttlSec * 1000;
+    _armTrialTurnTimer();
+    reconnectAfterRelayChange();
+    hint('10-minute Pro TURN trial active — reconnecting at high speed!');
+  }
+
+  Future<void> stopProTurnTrial({bool expired = false, bool silent = false}) async {
+    _trialTurnTimer?.cancel();
+    _trialTurnTimer = null;
+    if (trialTurnUntil == null) return;
+    trialTurnUntil = null;
+    try {
+      await rtc.invokeMethod<bool>('relaySave', {
+        'urls': '',
+        'user': '',
+        'password': '',
+      });
+    } on MissingPluginException {
+      // Non-Android / unit test environment
+    } catch (_) {}
+    reconnectAfterRelayChange();
+    if (!silent) {
+      hint(
+        expired
+            ? '10-minute Pro TURN trial ended — reverted to standard mode. Unlock Early Bird Pro (\$19/yr) anytime!'
+            : 'Pro TURN trial stopped — reverted to standard mode',
+      );
+    }
+  }
+
+  void reconnectAfterRelayChange() {
+    final active = <String>{
+      ...net.live,
+      ...net.relayed,
+      ...net.sessions.keys,
+      ...friends.keys.where((id) => net.needed(id)),
+    };
+    net.resetAllSessions(reconnectPeers: active);
+    pulse();
     change();
   }
   bool registering = false, feedSeen = false, feedDot = false;
@@ -366,6 +502,23 @@ class Social extends ChangeNotifier {
     mqttUrl = o['mqttUrl'] ?? '';
     mqttUser = o['mqttUser'] ?? '';
     mqttPass = o['mqttPass'] ?? '';
+    trialTurnUntil = o['trialTurnUntil'] is int ? o['trialTurnUntil'] as int : null;
+    if (trialTurnUntil != null) {
+      if (trialTurnUntil! <= nowMs()) {
+        trialTurnUntil = null;
+        try {
+          await rtc.invokeMethod<bool>('relaySave', {
+            'urls': '',
+            'user': '',
+            'password': '',
+          });
+        } on MissingPluginException {
+          // Non-Android / unit test environment
+        } catch (_) {}
+      } else {
+        _armTrialTurnTimer();
+      }
+    }
     numbers.addAll(Map<String, String>.from(o['numbers'] ?? {}));
     for (final e in {
       'remarks': remarks,
@@ -497,6 +650,7 @@ class Social extends ChangeNotifier {
               'mqttUrl': mqttUrl,
               'mqttUser': mqttUser,
               'mqttPass': mqttPass,
+              'trialTurnUntil': isTrialTurnActive ? trialTurnUntil : null,
               'numbers': numbers,
               'remarks': remarks,
               'former': former,
@@ -1908,6 +2062,8 @@ class Social extends ChangeNotifier {
   @override
   void dispose() {
     dead = true;
+    _trialTurnTimer?.cancel();
+    _trialTurnTimer = null;
     transfers.dispose();
     timer?.cancel();
     batchTimer?.cancel();

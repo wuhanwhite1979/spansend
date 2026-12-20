@@ -11,9 +11,9 @@ import {
   validId,
   validNumber,
   validPid,
-} from './crypto.js?v=1.0.1';
-import { Direct } from './rtc.js?v=1.0.1';
-import { Transfers, isAttachment } from './transfers.js?v=1.0.1';
+} from './crypto.js?v=1.0.2';
+import { Direct } from './rtc.js?v=1.0.2';
+import { Transfers, isAttachment } from './transfers.js?v=1.0.2';
 
 const STORAGE_KEY = 'spansend_web_v1';
 
@@ -47,10 +47,11 @@ export function encodeBridgeConfig({
 }
 
 export class SpanSendClient {
-  constructor({ onChange, onToast, onIncomingNotify }) {
+  constructor({ onChange, onToast, onIncomingNotify, onTrialExpired }) {
     this.onChange = onChange || (() => {});
     this.onToast = onToast || (() => {});
     this.onIncomingNotify = onIncomingNotify || (() => {});
+    this.onTrialExpired = onTrialExpired || (() => {});
 
     this.config = {
       mqttUrl: 'wss://relay.minicastai.com/mqtt',
@@ -60,7 +61,11 @@ export class SpanSendClient {
       turnUrl: '',
       turnUser: '',
       turnPass: '',
+      forceTurn: false,
     };
+
+    this.trial = null; // { turnUrl, turnUser, turnPass, expiresAt }
+    this._trialTimer = null;
 
     this.identity = null;
     this.account = '';
@@ -89,6 +94,13 @@ export class SpanSendClient {
   get registered() { return Boolean(this.account); }
   get qrText() { return this.registered ? `LX3:${this.account}:${this.me}` : ''; }
   get mqttOnline() { return Boolean(this.net?.online); }
+  get trialActive() { return Boolean(this.trial && this.trial.expiresAt > Date.now()); }
+  get trialRemainingSec() {
+    if (!this.trial) return 0;
+    return Math.max(0, Math.ceil((this.trial.expiresAt - Date.now()) / 1000));
+  }
+  get hasPermanentTurn() { return Boolean(String(this.config.turnUrl || '').trim()); }
+  get hasEffectiveTurn() { return this.trialActive || this.hasPermanentTurn; }
 
   _buildIceServers() {
     const list = (this.config.stunUrls || [])
@@ -98,7 +110,12 @@ export class SpanSendClient {
     if (list.length === 0) {
       list.push({ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' });
     }
-    if (this.config.turnUrl && this.config.turnUrl.trim()) {
+    if (this.trialActive) {
+      const turnLines = String(this.trial.turnUrl || '').split(/\r?\n/).map((u) => u.trim()).filter(Boolean);
+      for (const urls of turnLines) {
+        list.push({ urls, username: this.trial.turnUser, credential: this.trial.turnPass });
+      }
+    } else if (this.config.turnUrl && this.config.turnUrl.trim()) {
       const turnLines = this.config.turnUrl.split(/\r?\n/).map((u) => u.trim()).filter(Boolean);
       for (const urls of turnLines) {
         const turn = { urls };
@@ -110,12 +127,105 @@ export class SpanSendClient {
     return list;
   }
 
+  _armTrialTimer() {
+    if (this._trialTimer) {
+      clearTimeout(this._trialTimer);
+      this._trialTimer = null;
+    }
+    if (!this.trial) return;
+    const ms = this.trial.expiresAt - Date.now();
+    if (ms <= 0) {
+      this.stopProTrial({ expired: true });
+      return;
+    }
+    this._trialTimer = setTimeout(() => {
+      this._trialTimer = null;
+      this.stopProTrial({ expired: true });
+    }, ms + 50);
+  }
+
+  async startProTrial() {
+    if (this.hasPermanentTurn) {
+      throw new Error('You already have a custom or Pro TURN relay configured.');
+    }
+    if (this.trialActive) {
+      return { ttlSec: this.trialRemainingSec, expiresAt: this.trial.expiresAt };
+    }
+    const trialUrl = `${['https:', '', 'relay.minicastai.com'].join('/')}/api/trial-turn`;
+    const res = await fetch(trialUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok || !data.turn || !data.turnUser || !data.turnPass) {
+      throw new Error(data.message || 'Free Pro TURN trial is currently unavailable.');
+    }
+    const expiresAt = Number(data.expiresAt) || (Date.now() + (Number(data.ttlSec) || 600) * 1000);
+    this.trial = {
+      turnUrl: String(data.turn),
+      turnUser: String(data.turnUser),
+      turnPass: String(data.turnPass),
+      expiresAt,
+    };
+    this.persist();
+    this._armTrialTimer();
+    if (this.net) {
+      this.net.updateNetworkConfig({
+        mqttUrl: this.config.mqttUrl,
+        mqttUser: this.config.mqttUser || '',
+        mqttPass: this.config.mqttPass || '',
+        iceServers: this._buildIceServers(),
+        forceTurn: Boolean(this.config.forceTurn),
+      });
+      const activePeers = this.activeChat && this.friends[this.activeChat] ? [this.activeChat] : [];
+      this.net.forceReconnectAll(activePeers);
+    }
+    this.notifyToast('10-minute Pro TURN trial active — reconnecting at high speed!');
+    this.emitChange();
+    return data;
+  }
+
+  stopProTrial({ expired = false, silent = false } = {}) {
+    if (this._trialTimer) {
+      clearTimeout(this._trialTimer);
+      this._trialTimer = null;
+    }
+    if (!this.trial) return;
+    this.trial = null;
+    if (!this.hasPermanentTurn) {
+      this.config.forceTurn = false;
+    }
+    this.persist();
+    if (this.net) {
+      this.net.updateNetworkConfig({
+        mqttUrl: this.config.mqttUrl,
+        mqttUser: this.config.mqttUser || '',
+        mqttPass: this.config.mqttPass || '',
+        iceServers: this._buildIceServers(),
+        forceTurn: Boolean(this.config.forceTurn),
+      });
+      const activePeers = this.activeChat && this.friends[this.activeChat] ? [this.activeChat] : [];
+      this.net.forceReconnectAll(activePeers);
+    }
+    if (!silent) {
+      this.notifyToast(
+        expired
+          ? '10-minute Pro TURN trial ended — reverted to standard mode. Unlock Early Bird Pro ($19/yr) anytime!'
+          : 'Pro TURN trial stopped — reverted to standard mode.'
+      );
+    }
+    this.emitChange();
+    if (expired) this.onTrialExpired();
+  }
+
   init() {
     this._load();
     if (!this.identity) {
       this.identity = Identity.create();
     }
     this._startNetwork();
+    if (this.trial) this._armTrialTimer();
     window.addEventListener('online', () => {
       if (!this.net || !this.registered) return;
       this.net.rotateBoot();
@@ -148,6 +258,7 @@ export class SpanSendClient {
       mqttUser: this.config.mqttUser || '',
       mqttPass: this.config.mqttPass || '',
       iceServers: this._buildIceServers(),
+      forceTurn: Boolean(this.config.forceTurn),
       allowed: (id) => this.registered && Object.prototype.hasOwnProperty.call(this.friends, id),
       onControl: (id, e) => this._control(id, e),
       onData: (id, p) => this._receive(id, p),
@@ -175,17 +286,38 @@ export class SpanSendClient {
     this._pulseTimer = setInterval(() => this._pulse(), 14000);
   }
 
-  updateConfig(newCfg) {
+  updateConfig(newCfg, { toastMsg = 'Server & relay settings saved — reconnecting via WebRTC…' } = {}) {
     this.config = { ...this.config, ...newCfg };
+    if (this.hasPermanentTurn && this.trial) {
+      if (this._trialTimer) { clearTimeout(this._trialTimer); this._trialTimer = null; }
+      this.trial = null;
+    }
+    if (!this.hasEffectiveTurn) {
+      this.config.forceTurn = false;
+    }
     this.persist();
     this.net.updateNetworkConfig({
       mqttUrl: this.config.mqttUrl,
       mqttUser: this.config.mqttUser || '',
       mqttPass: this.config.mqttPass || '',
       iceServers: this._buildIceServers(),
+      forceTurn: Boolean(this.config.forceTurn),
     });
-    this.notifyToast('Server & relay settings saved — reconnecting');
+    const activePeers = this.activeChat && this.friends[this.activeChat] ? [this.activeChat] : [];
+    this.net.forceReconnectAll(activePeers);
+    if (toastMsg) this.notifyToast(toastMsg);
     this.emitChange();
+  }
+
+  setForceTurn(enabled) {
+    const want = Boolean(enabled);
+    if (want && !this.hasEffectiveTurn) {
+      throw new Error('Configure a TURN relay, import an MC-CFG token, or start the 10-min free trial first');
+    }
+    this.updateConfig(
+      { forceTurn: want },
+      { toastMsg: want ? 'Force TURN Relay ON — reconnecting via TURN…' : 'Force TURN Relay OFF — restored auto P2P + TURN' }
+    );
   }
 
   async register(accountInput, nickInput) {
@@ -872,6 +1004,7 @@ export class SpanSendClient {
         items: persistItems,
         queue: this.queue.slice(-50),
         config: this.config,
+        trial: this.trialActive ? this.trial : null,
       }));
     } catch {
       // ignore quota exceeded
@@ -898,6 +1031,12 @@ export class SpanSendClient {
       this.items = o.items || [];
       this.queue = o.queue || [];
       if (o.config) this.config = { ...this.config, ...o.config };
+      if (o.trial && typeof o.trial.expiresAt === 'number' && o.trial.expiresAt > Date.now() && !this.hasPermanentTurn) {
+        this.trial = o.trial;
+      } else {
+        this.trial = null;
+        if (!this.hasPermanentTurn) this.config.forceTurn = false;
+      }
       this.activeChat = Object.keys(this.friends)[0] || null;
     } catch {
       // ignore corrupted storage

@@ -254,6 +254,32 @@ class Direct {
     box.start();
   }
 
+  void resetAllSessions({Iterable<String> reconnectPeers = const []}) {
+    boot = secret(9);
+    final targets = <String>{
+      ...sessions.keys,
+      ...live,
+      ...relayed,
+      ...reconnectPeers,
+    };
+    for (final id in targets) {
+      drop(id, keepRelay: false);
+      forgetPeer(id);
+    }
+    resetAttempts();
+    if (enabled && !online) {
+      box.networkChanged();
+    } else if (enabled) {
+      box.verifyInbox();
+    }
+    for (final id in targets) {
+      if (allowed(id) && (reconnectPeers.contains(id) || needed(id))) {
+        warm(id);
+      }
+    }
+    tick();
+  }
+
   void dispose() {
     for (final timer in _relayTimers.values) {
       timer.cancel();

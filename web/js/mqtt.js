@@ -8,7 +8,7 @@ import {
   utf8Decode,
   utf8Encode,
   validId,
-} from './crypto.js?v=1.0.1';
+} from './crypto.js?v=1.0.2';
 
 function mqttString(str) {
   const b = utf8Encode(str);

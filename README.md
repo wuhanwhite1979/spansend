@@ -6,8 +6,8 @@
 ![Platform](https://img.shields.io/badge/platforms-Android%20%7C%20Web%20PWA%20%7C%20iOS%20Safari-0284c7)
 
 - **Official Website & Quick Guide**: [https://spansend.minicastai.com](https://spansend.minicastai.com)
-- **Live Web Bridge (PWA)**: [https://spansend.minicastai.com/app](https://spansend.minicastai.com/app) (Desktop Chrome/Edge & iPhone Safari, zero install · Web `v1.0.1`)
-- **Android APK Download**: [GitHub Releases (`v1.0.1`, `arm64-v8a` 28.97 MB / `armeabi-v7a` 21.50 MB / Universal 82.62 MB)](https://github.com/wuhanwhite1979/spansend/releases/latest)
+- **Live Web Bridge (PWA)**: [https://spansend.minicastai.com/app](https://spansend.minicastai.com/app) (Desktop Chrome/Edge & iPhone Safari, zero install · Web `v1.0.2`)
+- **Android APK Download**: [GitHub Releases (`v1.0.2`, `arm64-v8a` 28.97 MB / `armeabi-v7a` 21.54 MB / Universal 82.67 MB)](https://github.com/wuhanwhite1979/spansend/releases/latest)
 - **Default Signaling Relay**: `wss://relay.minicastai.com/mqtt` (Web) / `relay.minicastai.com:8883` (Android MQTTS), configurable anytime under **Server & Relay** for self-hosted Docker or Pro Relay nodes.
 - **Contact / Team Inquiries**: [wuhanwhite1979@gmail.com](mailto:wuhanwhite1979@gmail.com)
 
@@ -23,16 +23,16 @@
 
 ---
 
-## Release Verification (`v1.0.1` · Build 2)
+## Release Verification (`v1.0.2` · Build 3)
 
 | Artifact / Field | Details / SHA-256 |
 | :--- | :--- |
-| **Android Package** | `app.spansend.bridge` (`v1.0.1` · `versionCode = 2`) |
-| **`SpanSend-1.0.1-build2-arm64-v8a-release.apk`** (28.97 MB · recommended) | `6d0944a47444a7c418d1e6587aee25b78e9b4c66c1989383e2135f3d07c8050b` |
-| **`SpanSend-1.0.1-build2-armeabi-v7a-release.apk`** (21.50 MB · 32-bit) | `6317d024a0f1b350072cda6c86c4b39e6eff3097f78463ac4c007249d4f9f8b1` |
-| **`SpanSend-1.0.1-build2-release.apk`** (82.62 MB · Universal `arm64-v8a`/`armeabi-v7a`/`x86_64`) | `147d9586558c274fca1a144c1bc08838d9400d471c5b25fb81add867f2b2427c` |
+| **Android Package** | `app.spansend.bridge` (`v1.0.2` · `versionCode = 3`) |
+| **`SpanSend-1.0.2-build3-arm64-v8a-release.apk`** (28.97 MB · recommended) | `dabdc847c2b20e4ec68619252c7859a210bdbccd282693949cd05a33f26fe669` |
+| **`SpanSend-1.0.2-build3-armeabi-v7a-release.apk`** (21.54 MB · 32-bit) | `b3a56ecf55c175de238030cc5afb83994c669e5bc44135533076d136e8ce854b` |
+| **`SpanSend-1.0.2-build3-release.apk`** (82.67 MB · Universal `arm64-v8a`/`armeabi-v7a`/`x86_64`) | `851a238e353ada1fbeafcc4e154173f266d43d6aadb960e71ae87a028c9018a2` |
 | **Signing Certificate SHA-256 (`CN=SpanSend`)** | `481668ef8aa6ae1612bb277f3d3f6b6ad9cdfbaf4ae5a471b83ec6c8fa2e4cbe` |
-| **Web Bridge Version** | `v1.0.1` (`Build 2`, `spansend-web-v3`) |
+| **Web Bridge Version** | `v1.0.2` (`Build 3`, `spansend-web-v4`) |
 
 ---
 
@@ -86,9 +86,9 @@ Then generate an `MC-CFG:...` config token in Web Bridge **Server / Backup** (or
 
 | Tier | Price | What's Included |
 | :--- | :--- | :--- |
-| **Free / Self-Hosted** | **$0** | Open-source Android & Web PWA, unlimited full-speed LAN/P2P, default encrypted signaling (`relay.minicastai.com`), full Docker self-hosting |
-| **Pro Relay (Personal)** | **$4.99/mo** or **$39/yr** | Managed TLS TURN + dedicated relay nodes, high-speed traversal behind strict corporate/5G NAT, instant `MC-CFG:` activation across Android, Desktop & iPhone Safari |
-| **Team Self-Hosted** | **$299/yr** | Private cluster setup assistance, custom white-label branding, seat control & member offboarding console, priority support |
+| **Free / Self-Hosted** | **$0** | Open-source Android & Web PWA, unlimited full-speed LAN/P2P, **daily 10-minute free Pro TURN trial (no card)**, default encrypted signaling (`relay.minicastai.com`), full Docker self-hosting |
+| **Pro Relay (Founding Early Bird)** | **$19/yr** ($1.58/mo) or **$2.99/mo**<br>*(regular $39/yr · $4.99/mo)* | First 200 Founding Members lock this rate forever · Managed TLS TURN + dedicated MQTT relay (Singapore · expanding to US/EU), high-speed traversal behind strict corporate/5G NAT, instant `MC-CFG:` activation across Android, Desktop & iPhone Safari |
+| **Team Self-Hosted** | **$99/yr** *(Early Bird · regular $299/yr)* | Private cluster setup assistance, custom white-label branding, seat control & member offboarding console, priority support |
 
 To wire up your own checkout links in `web/js/billing.js`, configure your **Creem** or **Paddle** checkout URLs (both act as Merchant of Record and handle global VAT/sales tax).
 

@@ -650,7 +650,7 @@ class _HubState extends State<Hub> with WidgetsBindingObserver {
           gap(15),
           Text('SpanSend', style: bold(24)),
           gap(6),
-          Text('Open-Source Global v1.0.1 (Build 2)', style: type(14, color: muted)),
+          Text('Open-Source Global v1.0.2 (Build 3)', style: type(14, color: muted)),
           gap(8),
           Text(
             'Zero-cloud cross-network P2P file & message bridge.',
@@ -776,9 +776,11 @@ class _HubState extends State<Hub> with WidgetsBindingObserver {
         tile(
           Icons.workspace_premium_rounded,
           'Upgrade to Pro Relay',
-          () => showProRelaySheet(context),
+          () => showProRelaySheet(context, social: m),
           color: apricot,
-          detail: 'Global 443 TLS traversal · \$4.99/mo or \$39/yr',
+          detail: m.isTrialTurnActive
+              ? 'Pro TURN Trial active · ${(m.trialTurnRemainingSec ~/ 60).toString().padLeft(2, '0')}:${(m.trialTurnRemainingSec % 60).toString().padLeft(2, '0')} left'
+              : 'Early Bird \$19/yr (\$2.99/mo) · 10-min free trial',
         ),
         const Divider(indent: 68),
         tile(

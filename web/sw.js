@@ -1,22 +1,22 @@
-const CACHE = 'spansend-web-v3';
+const CACHE = 'spansend-web-v4';
 const ASSETS = [
   './',
   './index.html',
   './app.html',
-  './landing.css?v=1.0.1',
-  './styles.css?v=1.0.1',
+  './landing.css?v=1.0.2',
+  './styles.css?v=1.0.2',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './js/site-config.js?v=1.0.1',
-  './js/crypto.js?v=1.0.1',
-  './js/mqtt.js?v=1.0.1',
-  './js/rtc.js?v=1.0.1',
-  './js/transfers.js?v=1.0.1',
-  './js/client.js?v=1.0.1',
-  './js/billing.js?v=1.0.1',
-  './js/qr.js?v=1.0.1',
-  './js/app.js?v=1.0.1',
+  './js/site-config.js?v=1.0.2',
+  './js/crypto.js?v=1.0.2',
+  './js/mqtt.js?v=1.0.2',
+  './js/rtc.js?v=1.0.2',
+  './js/transfers.js?v=1.0.2',
+  './js/client.js?v=1.0.2',
+  './js/billing.js?v=1.0.2',
+  './js/qr.js?v=1.0.2',
+  './js/app.js?v=1.0.2',
 ];
 
 self.addEventListener('install', (e) => {

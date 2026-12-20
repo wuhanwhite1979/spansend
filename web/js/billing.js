@@ -1,7 +1,7 @@
 // SpanSend Global - Billing & Checkout Configuration (Creem + Paddle MoR)
 // Replace empty strings with your live Creem / Paddle checkout URLs.
 // Both act as Merchant of Record (MoR) and automatically handle global VAT/sales tax.
-import { SITE_CONFIG } from './site-config.js?v=1.0.1';
+import { SITE_CONFIG } from './site-config.js?v=1.0.2';
 
 export const BILLING_CONFIG = {
   // Creem (fast solo-dev onboarding)

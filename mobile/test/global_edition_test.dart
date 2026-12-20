@@ -51,6 +51,42 @@ void main() {
       () => m.updateBrokerConfig(url: 'http://bad.local', user: '', pass: ''),
       throwsFormatException,
     );
+
+    // Verify reconnectAfterRelayChange rotates boot and drops MQTT relay fallback
+    final oldBoot = m.net.boot;
+    m.net.relayed.add('peer-test-id');
+    expect(m.net.isRelayed('peer-test-id'), isTrue);
+    m.reconnectAfterRelayChange();
+    expect(m.net.boot, isNot(oldBoot));
+    expect(m.net.isRelayed('peer-test-id'), isFalse);
+
+    // Verify 10-minute Pro TURN trial activation and auto-revert cleanup
+    final relayCalls = <Map<dynamic, dynamic>>[];
+    final bus = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    bus.setMockMethodCallHandler(rtc, (call) async {
+      if (call.method == 'relaySave') {
+        relayCalls.add(Map<dynamic, dynamic>.from(call.arguments as Map));
+        return true;
+      }
+      return null;
+    });
+    addTearDown(() => bus.setMockMethodCallHandler(rtc, null));
+    m.trialTurnFetcher = () async => {
+      'ok': true,
+      'turn': 'turns:relay.minicastai.com:5349?transport=tcp',
+      'turnUser': '9999999999:trial_test',
+      'turnPass': 'testpass==',
+      'ttlSec': 600,
+    };
+    await m.startProTurnTrial();
+    expect(m.isTrialTurnActive, isTrue);
+    expect(m.trialTurnRemainingSec, greaterThan(500));
+    expect(relayCalls.last['urls'], 'turns:relay.minicastai.com:5349?transport=tcp');
+
+    await m.stopProTurnTrial(expired: true);
+    expect(m.isTrialTurnActive, isFalse);
+    expect(m.trialTurnRemainingSec, 0);
+    expect(relayCalls.last['urls'], '');
   });
 
   testWidgets('Global Hub uses 3-tab English layout without Moments and opens Server & Relay', (t) async {

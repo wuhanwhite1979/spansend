@@ -7,8 +7,8 @@ import {
   secret,
   utf8Decode,
   utf8Encode,
-} from './crypto.js?v=1.0.1';
-import { Mailbox } from './mqtt.js?v=1.0.1';
+} from './crypto.js?v=1.0.2';
+import { Mailbox } from './mqtt.js?v=1.0.2';
 
 const FILE_LANE_LABEL = 'lotus-files-3';
 const PRIMARY_CHUNK = 12000;
@@ -60,11 +60,12 @@ function parseCandidateMeta(candStr) {
 }
 
 class PeerSession {
-  constructor(owner, peerId, sid, offerer, iceServers) {
+  constructor(owner, peerId, sid, offerer, iceServers, iceTransportPolicy = 'all') {
     this.owner = owner;
     this.peerId = peerId;
     this.sid = sid;
     this.offerer = offerer;
+    this.iceTransportPolicy = iceTransportPolicy;
     this.closed = false;
     this.remoteSet = false;
     this.localSdpSent = false;
@@ -74,7 +75,7 @@ class PeerSession {
     this.localCands = [];
     this.remoteCands = [];
 
-    this.pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 2 });
+    this.pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 2, iceTransportPolicy });
     this.primary = null;
     this.primaryRxChunks = [];
     this.primaryRxLen = 0;
@@ -414,6 +415,7 @@ export class Direct {
     mqttUser = '',
     mqttPass = '',
     iceServers = null,
+    forceTurn = false,
     allowed,
     onControl,
     onData,
@@ -439,6 +441,7 @@ export class Direct {
       { urls: 'stun:stun.cloudflare.com:3478' },
       { urls: 'stun:stun.l.google.com:19302' },
     ];
+    this.forceTurn = Boolean(forceTurn);
 
     this.slots = 14;
     this.boot = secret(9);
@@ -555,8 +558,9 @@ export class Direct {
     }
   }
 
-  updateNetworkConfig({ mqttUrl, mqttUser = '', mqttPass = '', iceServers }) {
+  updateNetworkConfig({ mqttUrl, mqttUser = '', mqttPass = '', iceServers, forceTurn }) {
     if (iceServers) this.iceServers = iceServers;
+    if (typeof forceTurn === 'boolean') this.forceTurn = forceTurn;
     this.box.setConfig({ url: mqttUrl, username: mqttUser, password: mqttPass });
   }
 
@@ -610,7 +614,7 @@ export class Direct {
 
   forceReconnect(id) {
     this.rotateBoot();
-    this.drop(id);
+    this.drop(id, { reason: 'Reconnecting via WebRTC…' });
     this.forgetPeer(id);
     if (this.enabled && !this.online) {
       this.box.networkChanged();
@@ -618,6 +622,32 @@ export class Direct {
       this.box.verifyInbox();
     }
     this.warm(id);
+    this.onDiagChange();
+  }
+
+  forceReconnectAll(peerIds = []) {
+    this.rotateBoot();
+    const targets = new Set([
+      ...this.sessions.keys(),
+      ...this.live,
+      ...this.relayed,
+      ...peerIds,
+    ]);
+    for (const id of targets) {
+      this.drop(id, { keepRelay: false, reason: 'Relay settings updated — reconnecting…' });
+      this.forgetPeer(id);
+    }
+    this.resetAttempts();
+    if (this.enabled && !this.online) {
+      this.box.networkChanged();
+    } else if (this.enabled) {
+      this.box.verifyInbox();
+    }
+    for (const id of targets) {
+      if (this.allowed(id) && (peerIds.includes(id) || this.needed(id))) {
+        this.warm(id);
+      }
+    }
     this.onDiagChange();
   }
 
@@ -662,6 +692,10 @@ export class Direct {
       heardAgeSec: this._heard.has(id) ? Math.round((Date.now() - this._heard.get(id)) / 1000) : null,
       failures: this._failures.get(id) || 0,
       hasTurn: this.iceServers.some((s) => String(s.urls || '').startsWith('turn')),
+      forceTurn: Boolean(this.forceTurn && this.iceServers.some((s) => String(s.urls || '').startsWith('turn'))),
+      icePolicy: (this.forceTurn && this.iceServers.some((s) => String(s.urls || '').startsWith('turn')))
+        ? 'relay (Force TURN)'
+        : 'all (Auto P2P + TURN)',
       lastEvent: rec.lastEvent,
       hasSession: Boolean(sess),
       iceState: sess ? sess.pc.iceConnectionState : 'none',
@@ -846,7 +880,9 @@ export class Direct {
   async open(id, sid, offerer) {
     const w = this._warmups.get(id);
     if (w) { clearInterval(w); this._warmups.delete(id); }
-    const sess = new PeerSession(this, id, sid, offerer, this.iceServers);
+    const hasTurn = this.iceServers.some((s) => String(s.urls || '').startsWith('turn'));
+    const policy = this.forceTurn && hasTurn ? 'relay' : 'all';
+    const sess = new PeerSession(this, id, sid, offerer, this.iceServers, policy);
     this.sessions.set(id, sess);
     const now = Date.now();
     this.activity.set(id, now);
@@ -861,7 +897,7 @@ export class Direct {
     }
   }
 
-  drop(id, { keepRelay = false } = {}) {
+  drop(id, { keepRelay = false, reason = '' } = {}) {
     const w = this._warmups.get(id);
     if (w) { clearInterval(w); this._warmups.delete(id); }
     const r = this._recover.get(id);
@@ -886,6 +922,15 @@ export class Direct {
       this.touched.delete(id);
     }
     const stillUp = this.isReachable(id);
+    if (!stillUp) {
+      const d = this._diagRec(id);
+      if (reason) {
+        d.lastEvent = reason;
+      } else if (wasLive || wasRelayed || sess || d.lastEvent === 'WebRTC P2P direct channel open') {
+        d.lastEvent = 'Idle — click Reconnect or send a message to wake';
+      }
+      this.onDiagChange();
+    }
     if ((wasLive || wasRelayed) && !stillUp && this.onPeerState) {
       this.onPeerState(id, false);
     }

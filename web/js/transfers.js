@@ -1,5 +1,5 @@
 // SpanSend Web - High-speed P2P file transfer engine (compatible with lib/transfers.dart v2/v3)
-import { Sha256, b64Decode, sha256File, transferKey, validPid } from './crypto.js?v=1.0.1';
+import { Sha256, b64Decode, sha256File, transferKey, validPid } from './crypto.js?v=1.0.2';
 
 const BLOCK = 96 * 1024;
 const RELAY_BLOCK = 12 * 1024;
